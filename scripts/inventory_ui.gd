@@ -58,13 +58,22 @@ func refresh() -> void:
 			btn.text = "[%s: Pusto]" % ItemData.SLOT_NAMES[slot]
 			btn.modulate = Color(0.65, 0.65, 0.7)
 
-	stats_label.text = "Obrona: %d | DMG: %d | Szer.: %d%% | Pilka: %d%% | XP/kl.: %d" % [
+	var stats_text := "Obrona: %d | DMG: %d | Crit: %d%% | Szer.: %d%% | Pilka: %d%% | XP/kl.: %d" % [
 		_stats.get_total_defense(),
 		_stats.get_total_damage(),
+		int(_stats.get_crit_chance() * 100),
 		int(_stats.get_paddle_width_mult() * 100),
 		int(_stats.get_ball_speed_mult() * 100),
 		_stats.get_brick_xp(),
 	]
+	stats_text += "\nRozbryzg: %.1f | Leczenie z zabojstw: %d%%" % [
+		_stats.get_splash_radius(),
+		int(round(_stats.get_lifesteal_chance() * 100.0)),
+	]
+	var set_lines: Array[String] = _stats.get_set_lines()
+	if set_lines.size() > 0:
+		stats_text += "\n" + "\n".join(set_lines)
+	stats_label.text = stats_text
 
 	for child in backpack_list.get_children():
 		child.queue_free()

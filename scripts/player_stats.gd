@@ -44,6 +44,13 @@ func take_damage(raw_damage: int) -> void:
 		died.emit()
 
 
+func heal(amount: int) -> void:
+	if hp <= 0 or hp >= max_hp:
+		return
+	hp = mini(max_hp, hp + amount)
+	hp_changed.emit(hp, max_hp)
+
+
 func add_xp(amount: int) -> void:
 	xp += amount
 	while xp >= xp_to_next:
@@ -79,11 +86,55 @@ func unequip_slot(slot: ItemData.Slot) -> void:
 	stats_changed.emit()
 
 
+# --- Zestawy przedmiotow ---
+
+func get_set_count(set_id: int) -> int:
+	var total := 0
+	for item in equipped.values():
+		if item and item.item_set == set_id:
+			total += 1
+	return total
+
+
+func has_set_bonus(set_id: int, pieces: int) -> bool:
+	return get_set_count(set_id) >= pieces
+
+
+# Zestaw z najwieksza liczba zalozonych czesci (-1, gdy nic nie zalozono).
+func get_dominant_set() -> int:
+	var best := -1
+	var best_count := 0
+	for set_id in ItemData.SET_NAMES:
+		var count := get_set_count(set_id)
+		if count > best_count:
+			best_count = count
+			best = set_id
+	return best
+
+
+func get_set_lines() -> Array[String]:
+	var lines: Array[String] = []
+	for set_id in ItemData.SET_NAMES:
+		var count := get_set_count(set_id)
+		if count == 0:
+			continue
+		lines.append("Zestaw %s (%d/4):" % [ItemData.SET_NAMES[set_id], count])
+		var bonuses: Dictionary = ItemData.SET_BONUS_TEXT[set_id]
+		for pieces in bonuses:
+			var mark := "[x]" if count >= pieces else "[ ]"
+			lines.append("  %s (%d) %s" % [mark, pieces, bonuses[pieces]])
+	return lines
+
+
+# --- Statystyki ---
+
 func get_total_defense() -> int:
 	var total := 0
 	for item in equipped.values():
 		if item:
 			total += item.bonus_defense
+	if has_set_bonus(ItemData.ItemSet.STAL, 2):
+		total += 2
 	return total
 
 
@@ -92,7 +143,19 @@ func get_total_damage() -> int:
 	for item in equipped.values():
 		if item:
 			total += item.bonus_damage
+	if has_set_bonus(ItemData.ItemSet.RUNY, 2):
+		total += 1
 	return total
+
+
+func get_crit_chance() -> float:
+	var total := 0.05
+	for item in equipped.values():
+		if item:
+			total += item.bonus_crit_chance
+	if has_set_bonus(ItemData.ItemSet.BURZA, 2):
+		total += 0.15
+	return minf(0.75, total)
 
 
 func get_paddle_width_mult() -> float:
@@ -117,3 +180,21 @@ func get_brick_xp() -> int:
 		if item:
 			total += item.bonus_xp
 	return total
+
+
+func get_splash_radius() -> float:
+	var levels := 0
+	for item in equipped.values():
+		if item:
+			levels += item.bonus_splash
+	if levels <= 0:
+		return 0.0
+	return minf(4.0, 1.5 + 0.5 * levels)
+
+
+func get_lifesteal_chance() -> float:
+	var total := 0.0
+	for item in equipped.values():
+		if item:
+			total += item.bonus_lifesteal
+	return minf(0.6, total)

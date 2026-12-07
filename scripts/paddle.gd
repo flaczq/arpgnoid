@@ -28,3 +28,25 @@ func set_width_multiplier(mult: float) -> void:
 
 func get_half_width() -> float:
 	return base_half_width * _width_mult
+
+
+func update_equipment_visuals(equipped: Dictionary) -> void:
+	var map := {
+		ItemData.Slot.HELMET: get_node_or_null("VisualHelmet"),
+		ItemData.Slot.ARMOR: get_node_or_null("VisualArmor"),
+		ItemData.Slot.WEAPON: get_node_or_null("VisualWeapon"),
+		ItemData.Slot.BOOTS: get_node_or_null("VisualBoots"),
+	}
+	for slot in map:
+		var mesh_node := map[slot] as MeshInstance3D
+		if not mesh_node:
+			continue
+		var item: ItemData = equipped.get(slot)
+		mesh_node.visible = (item != null)
+		if item:
+			var mat := StandardMaterial3D.new()
+			mat.albedo_color = item.get_rarity_color()
+			mat.emission_enabled = true
+			mat.emission = item.get_rarity_color()
+			mat.emission_energy_multiplier = 0.45
+			mesh_node.material_override = mat

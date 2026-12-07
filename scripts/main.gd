@@ -3,6 +3,7 @@ extends Node3D
 @export var enemy_scene: PackedScene = preload("res://scenes/enemy.tscn")
 @export var loot_scene: PackedScene = preload("res://scenes/loot_drop.tscn")
 @export var projectile_scene: PackedScene = preload("res://scenes/enemy_projectile.tscn")
+@export var particles_scene: PackedScene = preload("res://scenes/hit_particles.tscn")
 @export var drop_chance: float = 0.35
 @export var rows: int = 4
 @export var cols: int = 6
@@ -12,6 +13,10 @@ var score_per_brick: int = 10
 var remaining_bricks: int = 0
 var _pending_level_ups: Array[int] = []
 var _pending_map_tier: int = -1
+var _exploding: bool = false
+var _last_set_counts: Dictionary = {}
+var _toast: Label
+var _toast_tween: Tween
 
 @onready var bricks_container: Node3D = $Bricks
 @onready var score_label: Label = $UI/ScoreLabel
@@ -27,12 +32,15 @@ var _pending_map_tier: int = -1
 @onready var paddle: CharacterBody3D = $Paddle
 @onready var stats: Node = $PlayerStats
 @onready var audio: Node = $AudioManager
+@onready var camera: Camera3D = $Camera3D
 
 
 func _ready() -> void:
+	_build_toast()
 	status_label.visible = false
 	ball.fell_out.connect(_on_ball_fell_out)
 	ball.bounced.connect(func(): audio.play_sfx("hit"))
+	ball.paddle_hit.connect(_on_paddle_hit)
 	stats.xp_changed.connect(_on_xp_changed)
 	stats.leveled_up.connect(_on_leveled_up)
 	stats.stats_changed.connect(_apply_stats)
@@ -72,7 +80,7 @@ func _on_map_node_selected(stage_type: String) -> void:
 	if stage_type == "shrine":
 		stats.hp = mini(stats.max_hp, stats.hp + 4)
 		stats.hp_changed.emit(stats.hp, stats.max_hp)
-		var item := ItemData.roll_random()
+		var item := _roll_item()
 		stats.add_to_backpack(item)
 		audio.play_sfx("pickup")
 		map_ui.open_map(map_ui.current_tier + 1, "Kapliczka: +4 HP i znaleziono %s!" % item.item_name)
@@ -83,7 +91,7 @@ func _on_map_node_selected(stage_type: String) -> void:
 		if score >= 50:
 			score -= 50
 			_update_score_label()
-			var item := ItemData.roll_random()
+			var item := _roll_item()
 			stats.add_to_backpack(item)
 			audio.play_sfx("pickup")
 			msg = "Kupiec: Kupiono %s za 50 pkt!" % item.item_name
@@ -185,10 +193,20 @@ func _spawn_enemies(difficulty: int) -> void:
 
 func _on_brick_destroyed(brick: Node3D) -> void:
 	audio.play_sfx("destroy")
+	if camera.has_method("add_shake"):
+		camera.add_shake(0.22)
+	var parts := particles_scene.instantiate()
+	parts.position = brick.position
+	parts.add_to_group("stage_transient")
+	add_child(parts)
+	if brick.has_method("get_base_color"):
+		parts.setup(brick.get_base_color())
 	score += score_per_brick
 	remaining_bricks -= 1
 	_update_score_label()
 	stats.add_xp(stats.get_brick_xp())
+	if randf() < stats.get_lifesteal_chance():
+		stats.heal(1)
 	if randf() <= drop_chance:
 		_spawn_loot(brick.position)
 	if remaining_bricks <= 0:
@@ -200,11 +218,13 @@ func _on_brick_destroyed(brick: Node3D) -> void:
 			map_ui.open_map(_pending_map_tier)
 			_pending_map_tier = -1
 			_sync_pause()
+	elif stats.has_set_bonus(ItemData.ItemSet.RUNY, 4):
+		_runic_explosion(brick.position)
 
 
 func _spawn_loot(pos: Vector3) -> void:
 	var loot := loot_scene.instantiate()
-	loot.item_data = ItemData.roll_random()
+	loot.item_data = _roll_item()
 	loot.position = pos
 	loot.add_to_group("stage_transient")
 	loot.picked_up.connect(_on_loot_picked_up)
@@ -221,6 +241,8 @@ func _on_loot_picked_up(item: ItemData) -> void:
 
 func _on_ball_fell_out() -> void:
 	audio.play_sfx("hurt")
+	if camera.has_method("add_shake"):
+		camera.add_shake(0.4)
 	stats.take_damage(3)
 	if stats.hp > 0:
 		ball.reset_above_paddle(paddle.global_position + Vector3(0.0, 0.0, -1.5))
@@ -271,23 +293,115 @@ func _on_upgrade_selected(upgrade_id: String) -> void:
 
 func _apply_stats() -> void:
 	paddle.set_width_multiplier(stats.get_paddle_width_mult())
+	paddle.update_equipment_visuals(stats.equipped)
 	ball.set_speed_multiplier(stats.get_ball_speed_mult())
 	ball.damage = stats.get_total_damage()
+	ball.crit_chance = stats.get_crit_chance()
+	ball.splash_radius = stats.get_splash_radius()
+	ball.crit_chain = stats.has_set_bonus(ItemData.ItemSet.BURZA, 4)
+	_check_set_activation()
 	_on_hp_changed(stats.hp, stats.max_hp)
 
 
 func _spawn_projectile() -> void:
 	if status_label.visible:
 		return
+	var shooters: Array[Node3D] = []
+	var boss_node: Node3D = null
+	for child in bricks_container.get_children():
+		if "enemy_type" in child:
+			if child.enemy_type == 3:
+				boss_node = child
+			elif child.enemy_type == 2:
+				shooters.append(child)
+
+	if boss_node:
+		for dir_x in [-0.25, 0.25]:
+			_fire_projectile(boss_node.position + Vector3(0.0, 0.0, 1.0), Vector3(dir_x, 0.0, 1.0), 4)
+	elif shooters.size() > 0:
+		var shooter: Node3D = shooters[randi() % shooters.size()]
+		_fire_projectile(shooter.position + Vector3(0.0, 0.0, 0.6), Vector3(0.0, 0.0, 1.0), 3)
+	else:
+		_fire_projectile(Vector3(randf_range(-7.0, 7.0), 0.0, -8.5), Vector3(0.0, 0.0, 1.0), 2)
+
+
+func _fire_projectile(pos: Vector3, dir: Vector3, dmg: int) -> void:
 	var proj := projectile_scene.instantiate()
-	proj.position = Vector3(randf_range(-7.0, 7.0), 0.0, -8.5)
+	proj.position = pos
+	proj.move_dir = dir
+	proj.damage = dmg
 	proj.add_to_group("stage_transient")
 	proj.hit_player.connect(_on_projectile_hit_player)
 	add_child(proj)
 
 
+func _roll_item() -> ItemData:
+	return ItemData.roll_random(stats.get_dominant_set(), 0.45)
+
+
+func _build_toast() -> void:
+	_toast = Label.new()
+	_toast.process_mode = Node.PROCESS_MODE_ALWAYS
+	_toast.visible = false
+	_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_toast.add_theme_font_size_override("font_size", 26)
+	_toast.add_theme_color_override("font_outline_color", Color(0, 0, 0, 1))
+	_toast.add_theme_constant_override("outline_size", 8)
+	_toast.anchor_left = 0.5
+	_toast.anchor_right = 0.5
+	_toast.offset_left = -320.0
+	_toast.offset_right = 320.0
+	_toast.offset_top = 150.0
+	$UI.add_child(_toast)
+
+
+func _show_toast(text: String, color: Color) -> void:
+	_toast.text = text
+	_toast.modulate = color
+	_toast.visible = true
+	if _toast_tween:
+		_toast_tween.kill()
+	_toast_tween = create_tween()
+	_toast_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	_toast_tween.tween_interval(2.2)
+	_toast_tween.tween_property(_toast, "modulate:a", 0.0, 0.5)
+	_toast_tween.tween_callback(func(): _toast.visible = false)
+
+
+func _check_set_activation() -> void:
+	for set_id in ItemData.SET_NAMES:
+		var count: int = stats.get_set_count(set_id)
+		var prev: int = _last_set_counts.get(set_id, 0)
+		var bonuses: Dictionary = ItemData.SET_BONUS_TEXT[set_id]
+		for pieces in bonuses:
+			if prev < pieces and count >= pieces:
+				audio.play_sfx("level_up")
+				_show_toast("ZESTAW %s (%d)!\n%s" % [ItemData.SET_NAMES[set_id], pieces, bonuses[pieces]], ItemData.SET_COLORS[set_id])
+		_last_set_counts[set_id] = count
+
+
+func _on_paddle_hit() -> void:
+	if stats.has_set_bonus(ItemData.ItemSet.STAL, 4) and randf() < 0.25:
+		stats.heal(1)
+
+
+func _runic_explosion(origin: Vector3) -> void:
+	if _exploding:
+		return
+	_exploding = true
+	for node in get_tree().get_nodes_in_group("breakables"):
+		if not is_instance_valid(node) or node.is_queued_for_deletion():
+			continue
+		var d := Vector2(node.position.x - origin.x, node.position.z - origin.z).length()
+		if d <= 2.4:
+			node.hit(1)
+	_exploding = false
+
+
 func _on_projectile_hit_player(damage: int) -> void:
 	audio.play_sfx("hurt")
+	if camera.has_method("add_shake"):
+		camera.add_shake(0.35)
 	stats.take_damage(damage)
 
 

@@ -10,6 +10,11 @@ enum EnemyType { GOBLIN, ORC, SHAMAN, BOSS }
 @export var enemy_type: EnemyType = EnemyType.GOBLIN
 
 var _base_color: Color = Color(0.3, 0.8, 0.4)
+var _dead: bool = false
+
+
+func _ready() -> void:
+	add_to_group("breakables")
 
 
 func setup(type: EnemyType) -> void:
@@ -42,6 +47,10 @@ func setup(type: EnemyType) -> void:
 	_apply_color(_base_color)
 
 
+func get_base_color() -> Color:
+	return _base_color
+
+
 func _apply_color(color: Color) -> void:
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = color
@@ -54,9 +63,13 @@ func _apply_color(color: Color) -> void:
 
 
 func hit(damage: int = 1) -> void:
+	if _dead:
+		return
 	hp -= damage
 	hp_changed.emit(maxi(0, hp), max_hp)
 	if hp <= 0:
+		_dead = true
+		remove_from_group("breakables")
 		destroyed.emit()
 		queue_free()
 	else:

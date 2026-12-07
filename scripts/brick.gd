@@ -12,7 +12,7 @@ func set_color(color: Color) -> void:
 	$MeshInstance3D.material_override = mat
 
 
-func hit() -> void:
+func hit(_damage: int = 1) -> void:
 	hp -= 1
 	if hp <= 0:
 		destroyed.emit()
