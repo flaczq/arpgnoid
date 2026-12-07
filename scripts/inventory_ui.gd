@@ -37,12 +37,10 @@ func setup(stats: Node) -> void:
 func open_inventory() -> void:
 	refresh()
 	visible = true
-	get_tree().paused = true
 
 
 func close_inventory() -> void:
 	visible = false
-	get_tree().paused = false
 	closed.emit()
 
 
@@ -60,8 +58,9 @@ func refresh() -> void:
 			btn.text = "[%s: Pusto]" % ItemData.SLOT_NAMES[slot]
 			btn.modulate = Color(0.65, 0.65, 0.7)
 
-	stats_label.text = "Obrona: %d | Szer.: %d%% | Pilka: %d%% | XP/kl.: %d" % [
+	stats_label.text = "Obrona: %d | DMG: %d | Szer.: %d%% | Pilka: %d%% | XP/kl.: %d" % [
 		_stats.get_total_defense(),
+		_stats.get_total_damage(),
 		int(_stats.get_paddle_width_mult() * 100),
 		int(_stats.get_ball_speed_mult() * 100),
 		_stats.get_brick_xp(),

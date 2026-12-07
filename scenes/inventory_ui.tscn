@@ -3,6 +3,10 @@
 [ext_resource type="Script" path="res://scripts/inventory_ui.gd" id="1_inv"]
 [ext_resource type="Texture2D" path="res://assets/textures/inventory_bg.jpg" id="2_bg"]
 [ext_resource type="Texture2D" path="res://assets/textures/character_silhouette.jpg" id="3_char"]
+[ext_resource type="Texture2D" path="res://assets/textures/slot_helmet.jpg" id="4_helmet"]
+[ext_resource type="Texture2D" path="res://assets/textures/slot_armor.jpg" id="5_armor"]
+[ext_resource type="Texture2D" path="res://assets/textures/slot_weapon.png" id="6_weapon"]
+[ext_resource type="Texture2D" path="res://assets/textures/slot_boots.png" id="7_boots"]
 
 [node name="InventoryUI" type="Control"]
 layout_mode = 3
@@ -84,21 +88,29 @@ text = "POSTAC (Sloty)"
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 text = "[Helm: Pusto]"
+icon = ExtResource("4_helmet")
+expand_icon = true
 
 [node name="SlotArmor" type="Button" parent="Panel/Margin/VBox/Columns/LeftCol"]
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 text = "[Zbroja: Pusto]"
+icon = ExtResource("5_armor")
+expand_icon = true
 
 [node name="SlotWeapon" type="Button" parent="Panel/Margin/VBox/Columns/LeftCol"]
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 text = "[Bron: Pusto]"
+icon = ExtResource("6_weapon")
+expand_icon = true
 
 [node name="SlotBoots" type="Button" parent="Panel/Margin/VBox/Columns/LeftCol"]
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 text = "[Buty: Pusto]"
+icon = ExtResource("7_boots")
+expand_icon = true
 
 [node name="StatsLabel" type="Label" parent="Panel/Margin/VBox/Columns/LeftCol"]
 layout_mode = 2

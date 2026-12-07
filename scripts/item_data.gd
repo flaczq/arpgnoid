@@ -22,6 +22,7 @@ const RARITY_COLORS := {
 @export var slot: Slot = Slot.HELMET
 @export var rarity: Rarity = Rarity.NORMAL
 @export var bonus_defense: int = 0
+@export var bonus_damage: int = 0
 @export var bonus_paddle_width: float = 0.0
 @export var bonus_ball_speed: float = 0.0
 @export var bonus_xp: int = 0
@@ -39,6 +40,8 @@ func get_summary() -> String:
 	var parts: Array[String] = []
 	if bonus_defense > 0:
 		parts.append("+%d Obrony" % bonus_defense)
+	if bonus_damage > 0:
+		parts.append("+%d Obrazen" % bonus_damage)
 	if bonus_paddle_width > 0.0:
 		parts.append("+%d%% Szer." % int(bonus_paddle_width * 100))
 	if bonus_ball_speed > 0.0:
@@ -72,7 +75,7 @@ static func roll_random() -> ItemData:
 	item.item_name = "%s %s" % [prefix, item.get_slot_label()]
 
 	for _i in affix_count:
-		match randi() % 4:
+		match randi() % 5:
 			0:
 				item.bonus_defense += randi_range(1, 3)
 			1:
@@ -81,4 +84,6 @@ static func roll_random() -> ItemData:
 				item.bonus_ball_speed += 0.08
 			3:
 				item.bonus_xp += 5
+			4:
+				item.bonus_damage += 1
 	return item

@@ -1,29 +1,23 @@
 extends Node3D
 
-@export var brick_scene: PackedScene = preload("res://scenes/brick.tscn")
+@export var enemy_scene: PackedScene = preload("res://scenes/enemy.tscn")
 @export var loot_scene: PackedScene = preload("res://scenes/loot_drop.tscn")
 @export var projectile_scene: PackedScene = preload("res://scenes/enemy_projectile.tscn")
 @export var drop_chance: float = 0.35
 @export var rows: int = 4
 @export var cols: int = 6
 
-const ROW_COLORS := [
-	Color(0.9, 0.25, 0.25),
-	Color(0.95, 0.55, 0.2),
-	Color(0.95, 0.85, 0.25),
-	Color(0.3, 0.8, 0.4),
-]
-
 var score: int = 0
 var score_per_brick: int = 10
 var remaining_bricks: int = 0
-var total_wave_bricks: int = 0
-var wave_count: int = 0
+var _pending_level_ups: Array[int] = []
+var _pending_map_tier: int = -1
 
 @onready var bricks_container: Node3D = $Bricks
 @onready var score_label: Label = $UI/ScoreLabel
 @onready var level_label: Label = $UI/LevelLabel
 @onready var hp_label: Label = $UI/HPLabel
+@onready var boss_bar: ProgressBar = $UI/BossBar
 @onready var xp_bar: ProgressBar = $UI/XPBar
 @onready var status_label: Label = $UI/StatusLabel
 @onready var level_up_ui: Control = $UI/LevelUpUI
@@ -32,11 +26,13 @@ var wave_count: int = 0
 @onready var ball: CharacterBody3D = $Ball
 @onready var paddle: CharacterBody3D = $Paddle
 @onready var stats: Node = $PlayerStats
+@onready var audio: Node = $AudioManager
 
 
 func _ready() -> void:
 	status_label.visible = false
 	ball.fell_out.connect(_on_ball_fell_out)
+	ball.bounced.connect(func(): audio.play_sfx("hit"))
 	stats.xp_changed.connect(_on_xp_changed)
 	stats.leveled_up.connect(_on_leveled_up)
 	stats.stats_changed.connect(_apply_stats)
@@ -44,11 +40,17 @@ func _ready() -> void:
 	stats.died.connect(_on_player_died)
 	$AttackTimer.timeout.connect(_spawn_projectile)
 	level_up_ui.upgrade_selected.connect(_on_upgrade_selected)
+	inventory_ui.closed.connect(_sync_pause)
 	map_ui.node_selected.connect(_on_map_node_selected)
 	inventory_ui.setup(stats)
 	_update_score_label()
 	_on_xp_changed(stats.xp, stats.xp_to_next, stats.level)
 	_on_hp_changed(stats.hp, stats.max_hp)
+	_sync_pause()
+
+
+func _sync_pause() -> void:
+	get_tree().paused = level_up_ui.visible or inventory_ui.visible or map_ui.visible
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -56,23 +58,48 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.keycode == KEY_R:
 			get_tree().paused = false
 			get_tree().reload_current_scene()
-		elif event.keycode in [KEY_I, KEY_TAB] and not level_up_ui.visible:
+		elif event.keycode in [KEY_I, KEY_TAB] and not level_up_ui.visible and not map_ui.visible:
 			if inventory_ui.visible:
 				inventory_ui.close_inventory()
 			else:
 				inventory_ui.open_inventory()
+			_sync_pause()
 
 
 func _on_map_node_selected(stage_type: String) -> void:
-	for child in bricks_container.get_children():
-		child.queue_free()
-	remaining_bricks = 0
+	_clear_stage_objects()
 
 	if stage_type == "shrine":
 		stats.hp = mini(stats.max_hp, stats.hp + 4)
 		stats.hp_changed.emit(stats.hp, stats.max_hp)
-		stats.add_to_backpack(ItemData.roll_random())
-		map_ui.open_map(map_ui.current_tier + 1)
+		var item := ItemData.roll_random()
+		stats.add_to_backpack(item)
+		audio.play_sfx("pickup")
+		map_ui.open_map(map_ui.current_tier + 1, "Kapliczka: +4 HP i znaleziono %s!" % item.item_name)
+		_sync_pause()
+		return
+	elif stage_type == "merchant":
+		var msg := ""
+		if score >= 50:
+			score -= 50
+			_update_score_label()
+			var item := ItemData.roll_random()
+			stats.add_to_backpack(item)
+			audio.play_sfx("pickup")
+			msg = "Kupiec: Kupiono %s za 50 pkt!" % item.item_name
+		else:
+			stats.hp = mini(stats.max_hp, stats.hp + 2)
+			stats.hp_changed.emit(stats.hp, stats.max_hp)
+			msg = "Kupiec: Za malo punktow (<50) - otrzymano darmowe +2 HP."
+		map_ui.open_map(map_ui.current_tier + 1, msg)
+		_sync_pause()
+		return
+	elif stage_type == "campfire":
+		stats.hp = stats.max_hp
+		stats.hp_changed.emit(stats.hp, stats.max_hp)
+		audio.play_sfx("level_up")
+		map_ui.open_map(map_ui.current_tier + 1, "Ognisko: Przywrocono pelne HP (%d/%d)!" % [stats.hp, stats.max_hp])
+		_sync_pause()
 		return
 
 	$AttackTimer.wait_time = 1.6 if stage_type == "boss" else 2.5
@@ -80,55 +107,84 @@ func _on_map_node_selected(stage_type: String) -> void:
 	ball.set_physics_process(true)
 	ball.reset_above_paddle(paddle.global_position + Vector3(0.0, 0.0, -1.5))
 
-	if stage_type == "fight_easy":
+	if stage_type == "fight_1":
 		rows = 2
-		_spawn_bricks()
-	elif stage_type == "fight_hard":
+		_spawn_enemies(0)
+	elif stage_type == "fight_2":
+		rows = 3
+		_spawn_enemies(1)
+	elif stage_type == "fight_3":
+		rows = 3
+		_spawn_enemies(2)
+	elif stage_type == "fight_4":
 		rows = 4
-		_spawn_bricks()
+		_spawn_enemies(3)
 	elif stage_type == "boss":
 		_spawn_boss()
 
+	_sync_pause()
+
+
+func _clear_stage_objects() -> void:
+	boss_bar.visible = false
+	for child in bricks_container.get_children():
+		child.queue_free()
+	for obj in get_tree().get_nodes_in_group("stage_transient"):
+		obj.queue_free()
+	remaining_bricks = 0
+
 
 func _spawn_boss() -> void:
-	var boss := brick_scene.instantiate()
+	var boss := enemy_scene.instantiate()
 	boss.position = Vector3(0.0, 0.0, -6.5)
-	boss.scale = Vector3(2.8, 1.8, 2.2)
-	boss.hp = 12
 	boss.destroyed.connect(_on_brick_destroyed.bind(boss))
+	boss.hp_changed.connect(func(cur: int, mx: int):
+		boss_bar.max_value = mx
+		boss_bar.value = cur
+		if cur <= 0:
+			boss_bar.visible = false
+	)
 	bricks_container.add_child(boss)
-	boss.set_color(Color(0.75, 0.15, 0.85))
+	boss.setup(3)
+	boss_bar.max_value = boss.max_hp
+	boss_bar.value = boss.hp
+	boss_bar.visible = true
 	remaining_bricks = 1
 
-	# Obstawa 4 klockow
 	for x_pos in [-5.5, -3.0, 3.0, 5.5]:
-		var guard := brick_scene.instantiate()
+		var guard := enemy_scene.instantiate()
 		guard.position = Vector3(x_pos, 0.0, -4.0)
-		guard.hp = 2
 		guard.destroyed.connect(_on_brick_destroyed.bind(guard))
 		bricks_container.add_child(guard)
-		guard.set_color(Color(0.45, 0.45, 0.55))
+		guard.setup(1)
 		remaining_bricks += 1
 
 
-func _spawn_bricks() -> void:
+func _spawn_enemies(difficulty: int) -> void:
 	var start_x := -6.25
 	var start_z := -7.0
 	var step_x := 2.5
-	var step_z := 1.2
+	var step_z := 1.4
 
 	for r in rows:
-		var row_color: Color = ROW_COLORS[r % ROW_COLORS.size()]
 		for c in cols:
-			var brick := brick_scene.instantiate()
-			brick.position = Vector3(start_x + c * step_x, 0.0, start_z + r * step_z)
-			brick.destroyed.connect(_on_brick_destroyed.bind(brick))
-			bricks_container.add_child(brick)
-			brick.set_color(row_color)
+			var enemy := enemy_scene.instantiate()
+			enemy.position = Vector3(start_x + c * step_x, 0.0, start_z + r * step_z)
+			enemy.destroyed.connect(_on_brick_destroyed.bind(enemy))
+			bricks_container.add_child(enemy)
+			var etype := 0
+			if difficulty == 1 and r == 0:
+				etype = 1
+			elif difficulty == 2:
+				etype = 1
+			elif difficulty >= 3:
+				etype = 2 if r == 0 else 1
+			enemy.setup(etype)
 			remaining_bricks += 1
 
 
 func _on_brick_destroyed(brick: Node3D) -> void:
+	audio.play_sfx("destroy")
 	score += score_per_brick
 	remaining_bricks -= 1
 	_update_score_label()
@@ -138,24 +194,33 @@ func _on_brick_destroyed(brick: Node3D) -> void:
 	if remaining_bricks <= 0:
 		$AttackTimer.stop()
 		ball.set_physics_process(false)
+		_pending_map_tier = map_ui.current_tier + 1
 		stats.add_xp(50)
-		map_ui.open_map(map_ui.current_tier + 1)
+		if not level_up_ui.visible:
+			map_ui.open_map(_pending_map_tier)
+			_pending_map_tier = -1
+			_sync_pause()
 
 
 func _spawn_loot(pos: Vector3) -> void:
 	var loot := loot_scene.instantiate()
 	loot.item_data = ItemData.roll_random()
 	loot.position = pos
+	loot.add_to_group("stage_transient")
 	loot.picked_up.connect(_on_loot_picked_up)
 	add_child(loot)
 
 
 func _on_loot_picked_up(item: ItemData) -> void:
+	audio.play_sfx("pickup")
 	stats.add_to_backpack(item)
-	inventory_ui.open_inventory()
+	if not level_up_ui.visible and not map_ui.visible:
+		inventory_ui.open_inventory()
+		_sync_pause()
 
 
 func _on_ball_fell_out() -> void:
+	audio.play_sfx("hurt")
 	stats.take_damage(3)
 	if stats.hp > 0:
 		ball.reset_above_paddle(paddle.global_position + Vector3(0.0, 0.0, -1.5))
@@ -168,7 +233,12 @@ func _on_xp_changed(current_xp: int, xp_to_next: int, level: int) -> void:
 
 
 func _on_leveled_up(new_level: int) -> void:
+	if level_up_ui.visible:
+		_pending_level_ups.append(new_level)
+		return
+	audio.play_sfx("level_up")
 	level_up_ui.show_choices(new_level)
+	_sync_pause()
 
 
 func _on_upgrade_selected(upgrade_id: String) -> void:
@@ -181,12 +251,28 @@ func _on_upgrade_selected(upgrade_id: String) -> void:
 			stats.bonus_brick_xp_upgrades += 10
 		"score_boost":
 			score_per_brick += 10
+		"max_hp_boost":
+			stats.max_hp += 3
+			stats.hp = mini(stats.max_hp, stats.hp + 3)
+			stats.hp_changed.emit(stats.hp, stats.max_hp)
+		"damage_boost":
+			stats.bonus_damage_upgrades += 1
 	_apply_stats()
+
+	if _pending_level_ups.size() > 0:
+		var next_lvl: int = _pending_level_ups.pop_front()
+		audio.play_sfx("level_up")
+		level_up_ui.show_choices(next_lvl)
+	elif _pending_map_tier >= 0:
+		map_ui.open_map(_pending_map_tier)
+		_pending_map_tier = -1
+	_sync_pause()
 
 
 func _apply_stats() -> void:
 	paddle.set_width_multiplier(stats.get_paddle_width_mult())
 	ball.set_speed_multiplier(stats.get_ball_speed_mult())
+	ball.damage = stats.get_total_damage()
 	_on_hp_changed(stats.hp, stats.max_hp)
 
 
@@ -195,11 +281,13 @@ func _spawn_projectile() -> void:
 		return
 	var proj := projectile_scene.instantiate()
 	proj.position = Vector3(randf_range(-7.0, 7.0), 0.0, -8.5)
+	proj.add_to_group("stage_transient")
 	proj.hit_player.connect(_on_projectile_hit_player)
 	add_child(proj)
 
 
 func _on_projectile_hit_player(damage: int) -> void:
+	audio.play_sfx("hurt")
 	stats.take_damage(damage)
 
 

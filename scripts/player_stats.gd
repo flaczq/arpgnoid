@@ -18,6 +18,7 @@ var xp_to_next: int = 100
 var bonus_brick_xp_upgrades: int = 0
 var bonus_paddle_width_upgrades: float = 0.0
 var bonus_ball_speed_upgrades: float = 0.0
+var bonus_damage_upgrades: int = 0
 
 var equipped: Dictionary = {
 	ItemData.Slot.HELMET: null,
@@ -83,6 +84,14 @@ func get_total_defense() -> int:
 	for item in equipped.values():
 		if item:
 			total += item.bonus_defense
+	return total
+
+
+func get_total_damage() -> int:
+	var total := 1 + bonus_damage_upgrades
+	for item in equipped.values():
+		if item:
+			total += item.bonus_damage
 	return total
 
 

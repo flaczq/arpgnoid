@@ -27,10 +27,10 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -360.0
-offset_top = -200.0
-offset_right = 360.0
-offset_bottom = 200.0
+offset_left = -460.0
+offset_top = -220.0
+offset_right = 460.0
+offset_bottom = 220.0
 grow_horizontal = 2
 grow_vertical = 2
 
@@ -59,7 +59,7 @@ horizontal_alignment = 1
 [node name="Tiers" type="HBoxContainer" parent="Panel/Margin/VBox"]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_constants/separation = 24
+theme_override_constants/separation = 16
 alignment = 1
 
 [node name="Tier1" type="VBoxContainer" parent="Panel/Margin/VBox/Tiers"]
@@ -67,34 +67,69 @@ layout_mode = 2
 alignment = 1
 
 [node name="BtnFight1" type="Button" parent="Panel/Margin/VBox/Tiers/Tier1"]
-custom_minimum_size = Vector2(160, 64)
+custom_minimum_size = Vector2(145, 68)
 layout_mode = 2
-text = "1. Walka
-(12 klockow)"
+text = "1. Przedmiescia
+(Gobliny)"
 
 [node name="Tier2" type="VBoxContainer" parent="Panel/Margin/VBox/Tiers"]
 layout_mode = 2
-theme_override_constants/separation = 16
+theme_override_constants/separation = 14
 alignment = 1
 
 [node name="BtnFight2" type="Button" parent="Panel/Margin/VBox/Tiers/Tier2"]
-custom_minimum_size = Vector2(180, 64)
+custom_minimum_size = Vector2(155, 64)
 layout_mode = 2
-text = "2A. Trudna Walka
-(24 klocki)"
+text = "2A. Las
+(Gobliny + Orki)"
 
 [node name="BtnShrine" type="Button" parent="Panel/Margin/VBox/Tiers/Tier2"]
-custom_minimum_size = Vector2(180, 64)
+custom_minimum_size = Vector2(155, 64)
 layout_mode = 2
 text = "2B. Kapliczka
-(+4 HP i Przedmiot)"
+(+4 HP i Item)"
 
 [node name="Tier3" type="VBoxContainer" parent="Panel/Margin/VBox/Tiers"]
 layout_mode = 2
+theme_override_constants/separation = 14
 alignment = 1
 
-[node name="BtnBoss" type="Button" parent="Panel/Margin/VBox/Tiers/Tier3"]
-custom_minimum_size = Vector2(170, 80)
+[node name="BtnFight3" type="Button" parent="Panel/Margin/VBox/Tiers/Tier3"]
+custom_minimum_size = Vector2(155, 64)
 layout_mode = 2
-text = "3. BOSS
-Kamienny Straznik"
+text = "3A. Oboz Orkow
+(Orki)"
+
+[node name="BtnMerchant" type="Button" parent="Panel/Margin/VBox/Tiers/Tier3"]
+custom_minimum_size = Vector2(155, 64)
+layout_mode = 2
+text = "3B. Kupiec
+(Item za 50 pkt)"
+
+[node name="Tier4" type="VBoxContainer" parent="Panel/Margin/VBox/Tiers"]
+layout_mode = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="BtnFight4" type="Button" parent="Panel/Margin/VBox/Tiers/Tier4"]
+custom_minimum_size = Vector2(155, 64)
+layout_mode = 2
+text = "4A. Twierdza
+(Szamani)"
+
+[node name="BtnCampfire" type="Button" parent="Panel/Margin/VBox/Tiers/Tier4"]
+custom_minimum_size = Vector2(155, 64)
+layout_mode = 2
+text = "4B. Ognisko
+(Pelne HP)"
+
+[node name="Tier5" type="VBoxContainer" parent="Panel/Margin/VBox/Tiers"]
+layout_mode = 2
+alignment = 1
+
+[node name="BtnBoss" type="Button" parent="Panel/Margin/VBox/Tiers/Tier5"]
+custom_minimum_size = Vector2(155, 84)
+layout_mode = 2
+text = "5. BOSS
+Kamienny
+Straznik"

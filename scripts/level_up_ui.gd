@@ -5,8 +5,10 @@ signal upgrade_selected(upgrade_id: String)
 const UPGRADES := [
 	{"id": "paddle_wide", "title": "Szeroka Paletka", "desc": "+20% szerokosci paletki"},
 	{"id": "ball_fast", "title": "Szybka Pilka", "desc": "+15% predkosci pilki"},
-	{"id": "xp_boost", "title": "Madrosc", "desc": "+10 XP za kazdy klocek"},
-	{"id": "score_boost", "title": "Chciwosc", "desc": "+10 pkt za kazdy klocek"},
+	{"id": "xp_boost", "title": "Madrosc", "desc": "+10 XP za kazdego wroga"},
+	{"id": "score_boost", "title": "Chciwosc", "desc": "+10 pkt za kazdego wroga"},
+	{"id": "max_hp_boost", "title": "Witalnosc", "desc": "+3 Max HP i +3 leczenia"},
+	{"id": "damage_boost", "title": "Mocny Cios", "desc": "+1 Obrazen pilki"},
 ]
 
 var _current_choices: Array[Dictionary] = []
@@ -35,10 +37,8 @@ func show_choices(new_level: int) -> void:
 		_current_choices.append(item)
 		buttons[i].text = "%s\n(%s)" % [item["title"], item["desc"]]
 	visible = true
-	get_tree().paused = true
 
 
 func _on_choice_pressed(index: int) -> void:
 	visible = false
-	get_tree().paused = false
 	upgrade_selected.emit(_current_choices[index]["id"])

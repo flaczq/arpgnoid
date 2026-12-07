@@ -7,6 +7,7 @@
 [ext_resource type="PackedScene" path="res://scenes/level_up_ui.tscn" id="5_levelup"]
 [ext_resource type="PackedScene" path="res://scenes/inventory_ui.tscn" id="6_inventory"]
 [ext_resource type="PackedScene" path="res://scenes/map_ui.tscn" id="7_map"]
+[ext_resource type="Script" path="res://scripts/audio_manager.gd" id="8_audio"]
 
 [sub_resource type="Environment" id="Environment_1"]
 background_mode = 1
@@ -73,6 +74,9 @@ script = ExtResource("1_main")
 
 [node name="PlayerStats" type="Node" parent="."]
 script = ExtResource("4_stats")
+
+[node name="AudioManager" type="Node" parent="."]
+script = ExtResource("8_audio")
 
 [node name="AttackTimer" type="Timer" parent="."]
 wait_time = 2.5
@@ -142,6 +146,11 @@ shape = SubResource("SphereShape3D_ball")
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Ball"]
 mesh = SubResource("SphereMesh_ball")
 
+[node name="BallLight" type="OmniLight3D" parent="Ball"]
+light_color = Color(1, 0.65, 0.25, 1)
+light_energy = 1.6
+omni_range = 5.0
+
 [node name="Bricks" type="Node3D" parent="."]
 
 [node name="UI" type="CanvasLayer" parent="."]
@@ -176,6 +185,29 @@ offset_right = 280.0
 offset_bottom = 138.0
 theme_override_font_sizes/font_size = 18
 text = "HP: 10/10 | Obrona: 0"
+
+[node name="BossBar" type="ProgressBar" parent="UI"]
+visible = false
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -200.0
+offset_top = 16.0
+offset_right = 200.0
+offset_bottom = 42.0
+grow_horizontal = 2
+show_percentage = false
+
+[node name="BossLabel" type="Label" parent="UI/BossBar"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+text = "BOSS: Kamienny Straznik"
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="StatusLabel" type="Label" parent="UI"]
 anchors_preset = 8
