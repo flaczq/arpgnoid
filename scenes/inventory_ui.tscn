@@ -1,0 +1,129 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory_ui.gd" id="1_inv"]
+[ext_resource type="Texture2D" path="res://assets/textures/inventory_bg.jpg" id="2_bg"]
+[ext_resource type="Texture2D" path="res://assets/textures/character_silhouette.jpg" id="3_char"]
+
+[node name="InventoryUI" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_inv")
+
+[node name="Dimmer" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.65)
+
+[node name="Panel" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -430.0
+offset_top = -250.0
+offset_right = 430.0
+offset_bottom = 250.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Background" type="TextureRect" parent="Panel"]
+layout_mode = 2
+texture = ExtResource("2_bg")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Margin" type="MarginContainer" parent="Panel"]
+layout_mode = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 20
+
+[node name="VBox" type="VBoxContainer" parent="Panel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="TitleLabel" type="Label" parent="Panel/Margin/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "EKWIPUNEK (Kliknij przedmiot, aby zalozyc / zdjac)"
+horizontal_alignment = 1
+
+[node name="Columns" type="HBoxContainer" parent="Panel/Margin/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 16
+
+[node name="CharacterPortrait" type="TextureRect" parent="Panel/Margin/VBox/Columns"]
+custom_minimum_size = Vector2(180, 0)
+layout_mode = 2
+texture = ExtResource("3_char")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="LeftCol" type="VBoxContainer" parent="Panel/Margin/VBox/Columns"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="HeaderLeft" type="Label" parent="Panel/Margin/VBox/Columns/LeftCol"]
+layout_mode = 2
+text = "POSTAC (Sloty)"
+
+[node name="SlotHelmet" type="Button" parent="Panel/Margin/VBox/Columns/LeftCol"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+text = "[Helm: Pusto]"
+
+[node name="SlotArmor" type="Button" parent="Panel/Margin/VBox/Columns/LeftCol"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+text = "[Zbroja: Pusto]"
+
+[node name="SlotWeapon" type="Button" parent="Panel/Margin/VBox/Columns/LeftCol"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+text = "[Bron: Pusto]"
+
+[node name="SlotBoots" type="Button" parent="Panel/Margin/VBox/Columns/LeftCol"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+text = "[Buty: Pusto]"
+
+[node name="StatsLabel" type="Label" parent="Panel/Margin/VBox/Columns/LeftCol"]
+layout_mode = 2
+text = "Obrona: 0"
+autowrap_mode = 2
+
+[node name="RightCol" type="VBoxContainer" parent="Panel/Margin/VBox/Columns"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="HeaderRight" type="Label" parent="Panel/Margin/VBox/Columns/RightCol"]
+layout_mode = 2
+text = "PLECAK"
+
+[node name="Scroll" type="ScrollContainer" parent="Panel/Margin/VBox/Columns/RightCol"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="BackpackList" type="VBoxContainer" parent="Panel/Margin/VBox/Columns/RightCol/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="CloseButton" type="Button" parent="Panel/Margin/VBox"]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+text = "Kontynuuj gre (I / Tab)"

@@ -1,0 +1,200 @@
+[gd_scene load_steps=19 format=3]
+
+[ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
+[ext_resource type="Script" path="res://scripts/paddle.gd" id="2_paddle"]
+[ext_resource type="Script" path="res://scripts/ball.gd" id="3_ball"]
+[ext_resource type="Script" path="res://scripts/player_stats.gd" id="4_stats"]
+[ext_resource type="PackedScene" path="res://scenes/level_up_ui.tscn" id="5_levelup"]
+[ext_resource type="PackedScene" path="res://scenes/inventory_ui.tscn" id="6_inventory"]
+[ext_resource type="PackedScene" path="res://scenes/map_ui.tscn" id="7_map"]
+
+[sub_resource type="Environment" id="Environment_1"]
+background_mode = 1
+background_color = Color(0.06, 0.07, 0.1, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.8, 0.85, 0.95, 1)
+ambient_light_energy = 0.55
+
+[sub_resource type="StandardMaterial3D" id="Mat_floor"]
+albedo_color = Color(0.11, 0.12, 0.16, 1)
+roughness = 0.85
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_floor"]
+material = SubResource("Mat_floor")
+size = Vector2(16, 20)
+
+[sub_resource type="StandardMaterial3D" id="Mat_wall"]
+albedo_color = Color(0.25, 0.28, 0.36, 1)
+metallic = 0.3
+roughness = 0.5
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_wall_side"]
+size = Vector3(1, 2, 18)
+
+[sub_resource type="BoxMesh" id="BoxMesh_wall_side"]
+material = SubResource("Mat_wall")
+size = Vector3(1, 2, 18)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_wall_top"]
+size = Vector3(16, 2, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_wall_top"]
+material = SubResource("Mat_wall")
+size = Vector3(16, 2, 1)
+
+[sub_resource type="StandardMaterial3D" id="Mat_paddle"]
+albedo_color = Color(0.2, 0.65, 1, 1)
+metallic = 0.4
+roughness = 0.25
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_paddle"]
+size = Vector3(3, 0.6, 0.8)
+
+[sub_resource type="BoxMesh" id="BoxMesh_paddle"]
+material = SubResource("Mat_paddle")
+size = Vector3(3, 0.6, 0.8)
+
+[sub_resource type="StandardMaterial3D" id="Mat_ball"]
+albedo_color = Color(1, 0.75, 0.2, 1)
+emission_enabled = true
+emission = Color(1, 0.55, 0.1, 1)
+emission_energy_multiplier = 0.8
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_ball"]
+radius = 0.35
+
+[sub_resource type="SphereMesh" id="SphereMesh_ball"]
+material = SubResource("Mat_ball")
+radius = 0.35
+height = 0.7
+
+[node name="Main3D" type="Node3D"]
+script = ExtResource("1_main")
+
+[node name="PlayerStats" type="Node" parent="."]
+script = ExtResource("4_stats")
+
+[node name="AttackTimer" type="Timer" parent="."]
+wait_time = 2.5
+autostart = true
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_1")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866025, -0.353553, 0.353553, 0, 0.707107, 0.707107, -0.5, -0.612372, 0.612372, 0, 12, 6)
+shadow_enabled = true
+
+[node name="Camera3D" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.5, 0.866025, 0, -0.866025, 0.5, 0, 16, 10)
+fov = 50.0
+
+[node name="FloorMesh" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+mesh = SubResource("PlaneMesh_floor")
+
+[node name="Walls" type="Node3D" parent="."]
+
+[node name="LeftWall" type="StaticBody3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.5, 0, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Walls/LeftWall"]
+shape = SubResource("BoxShape3D_wall_side")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Walls/LeftWall"]
+mesh = SubResource("BoxMesh_wall_side")
+
+[node name="RightWall" type="StaticBody3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.5, 0, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Walls/RightWall"]
+shape = SubResource("BoxShape3D_wall_side")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Walls/RightWall"]
+mesh = SubResource("BoxMesh_wall_side")
+
+[node name="TopWall" type="StaticBody3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -9.5)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Walls/TopWall"]
+shape = SubResource("BoxShape3D_wall_top")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Walls/TopWall"]
+mesh = SubResource("BoxMesh_wall_top")
+
+[node name="Paddle" type="CharacterBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 7)
+script = ExtResource("2_paddle")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Paddle"]
+shape = SubResource("BoxShape3D_paddle")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Paddle"]
+mesh = SubResource("BoxMesh_paddle")
+
+[node name="Ball" type="CharacterBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 5.5)
+script = ExtResource("3_ball")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Ball"]
+shape = SubResource("SphereShape3D_ball")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Ball"]
+mesh = SubResource("SphereMesh_ball")
+
+[node name="Bricks" type="Node3D" parent="."]
+
+[node name="UI" type="CanvasLayer" parent="."]
+
+[node name="ScoreLabel" type="Label" parent="UI"]
+offset_left = 20.0
+offset_top = 16.0
+offset_right = 240.0
+offset_bottom = 48.0
+theme_override_font_sizes/font_size = 24
+text = "Punkty: 0"
+
+[node name="LevelLabel" type="Label" parent="UI"]
+offset_left = 20.0
+offset_top = 52.0
+offset_right = 280.0
+offset_bottom = 80.0
+theme_override_font_sizes/font_size = 18
+text = "Poz: 1 (0/100 XP)"
+
+[node name="XPBar" type="ProgressBar" parent="UI"]
+offset_left = 20.0
+offset_top = 82.0
+offset_right = 260.0
+offset_bottom = 102.0
+show_percentage = false
+
+[node name="HPLabel" type="Label" parent="UI"]
+offset_left = 20.0
+offset_top = 110.0
+offset_right = 280.0
+offset_bottom = 138.0
+theme_override_font_sizes/font_size = 18
+text = "HP: 10/10 | Obrona: 0"
+
+[node name="StatusLabel" type="Label" parent="UI"]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -220.0
+offset_top = -20.0
+offset_right = 220.0
+offset_bottom = 20.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_font_sizes/font_size = 28
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="LevelUpUI" parent="UI" instance=ExtResource("5_levelup")]
+
+[node name="InventoryUI" parent="UI" instance=ExtResource("6_inventory")]
+
+[node name="MapUI" parent="UI" instance=ExtResource("7_map")]

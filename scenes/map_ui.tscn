@@ -1,0 +1,100 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/map_ui.gd" id="1_map"]
+
+[node name="MapUI" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_map")
+
+[node name="Dimmer" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.03, 0.04, 0.06, 0.85)
+
+[node name="Panel" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -360.0
+offset_top = -200.0
+offset_right = 360.0
+offset_bottom = 200.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Margin" type="MarginContainer" parent="Panel"]
+layout_mode = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 20
+
+[node name="VBox" type="VBoxContainer" parent="Panel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="TitleLabel" type="Label" parent="Panel/Margin/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "MAPA WYPRAWY"
+horizontal_alignment = 1
+
+[node name="InfoLabel" type="Label" parent="Panel/Margin/VBox"]
+layout_mode = 2
+text = "Wybierz kolejny punkt na trasie"
+horizontal_alignment = 1
+
+[node name="Tiers" type="HBoxContainer" parent="Panel/Margin/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 24
+alignment = 1
+
+[node name="Tier1" type="VBoxContainer" parent="Panel/Margin/VBox/Tiers"]
+layout_mode = 2
+alignment = 1
+
+[node name="BtnFight1" type="Button" parent="Panel/Margin/VBox/Tiers/Tier1"]
+custom_minimum_size = Vector2(160, 64)
+layout_mode = 2
+text = "1. Walka
+(12 klockow)"
+
+[node name="Tier2" type="VBoxContainer" parent="Panel/Margin/VBox/Tiers"]
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="BtnFight2" type="Button" parent="Panel/Margin/VBox/Tiers/Tier2"]
+custom_minimum_size = Vector2(180, 64)
+layout_mode = 2
+text = "2A. Trudna Walka
+(24 klocki)"
+
+[node name="BtnShrine" type="Button" parent="Panel/Margin/VBox/Tiers/Tier2"]
+custom_minimum_size = Vector2(180, 64)
+layout_mode = 2
+text = "2B. Kapliczka
+(+4 HP i Przedmiot)"
+
+[node name="Tier3" type="VBoxContainer" parent="Panel/Margin/VBox/Tiers"]
+layout_mode = 2
+alignment = 1
+
+[node name="BtnBoss" type="Button" parent="Panel/Margin/VBox/Tiers/Tier3"]
+custom_minimum_size = Vector2(170, 80)
+layout_mode = 2
+text = "3. BOSS
+Kamienny Straznik"
