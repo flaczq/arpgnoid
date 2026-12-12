@@ -1,4 +1,5 @@
 extends Control
+## Okno wyboru ulepszenia po awansie. Zakrywa tylko arenę (panel ekwipunku zostaje widoczny).
 
 signal upgrade_selected(upgrade_id: String)
 
@@ -12,30 +13,56 @@ const UPGRADES := [
 ]
 
 var _current_choices: Array[Dictionary] = []
-
-@onready var buttons: Array[Button] = [
-	$Panel/VBox/Choices/Choice1,
-	$Panel/VBox/Choices/Choice2,
-	$Panel/VBox/Choices/Choice3,
-]
+var _buttons: Array[Button] = []
+var _title: Label
 
 
 func _ready() -> void:
 	visible = false
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	for i in buttons.size():
-		buttons[i].pressed.connect(_on_choice_pressed.bind(i))
+	theme = Style.make_theme()
+	position = Vector2.ZERO
+	size = Vector2(Arena.WIDTH, Arena.HEIGHT)
+
+	var dim := ColorRect.new()
+	dim.color = Color(0.0, 0.0, 0.0, 0.45)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(dim)
+
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(center)
+
+	var panel := PanelContainer.new()
+	center.add_child(panel)
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 12)
+	panel.add_child(vbox)
+
+	_title = Style.make_label("", 24)
+	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vbox.add_child(_title)
+
+	for i in 3:
+		var btn := Button.new()
+		btn.custom_minimum_size = Vector2(440.0, 70.0)
+		btn.focus_mode = Control.FOCUS_NONE
+		btn.add_theme_font_size_override("font_size", 18)
+		btn.pressed.connect(_on_choice_pressed.bind(i))
+		vbox.add_child(btn)
+		_buttons.append(btn)
 
 
 func show_choices(new_level: int) -> void:
-	$Panel/VBox/TitleLabel.text = "POZIOM %d! Wybierz ulepszenie:" % new_level
+	_title.text = "POZIOM %d! Wybierz ulepszenie:" % new_level
 	var pool := UPGRADES.duplicate()
 	pool.shuffle()
 	_current_choices.clear()
-	for i in buttons.size():
+	for i in _buttons.size():
 		var item: Dictionary = pool[i]
 		_current_choices.append(item)
-		buttons[i].text = "%s\n(%s)" % [item["title"], item["desc"]]
+		_buttons[i].text = "%s\n(%s)" % [item["title"], item["desc"]]
 	visible = true
 
 

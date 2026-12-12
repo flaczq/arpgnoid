@@ -1,11 +1,7 @@
-extends Camera3D
+extends Camera2D
+## Trzesienie kamery (trauma-based). Wywolywane z main.gd przez add_shake().
 
 var _trauma: float = 0.0
-var _base_pos: Vector3
-
-
-func _ready() -> void:
-	_base_pos = position
 
 
 func add_shake(amount: float) -> void:
@@ -14,8 +10,8 @@ func add_shake(amount: float) -> void:
 
 func _process(delta: float) -> void:
 	if _trauma > 0.0:
-		_trauma = maxf(0.0, _trauma - delta * 2.5)
-		var strength := _trauma * _trauma * 0.35
-		position = _base_pos + Vector3(randf_range(-strength, strength), randf_range(-strength, strength), 0.0)
+		_trauma = maxf(0.0, _trauma - delta * 1.8)
+		var p := _trauma * _trauma
+		offset = Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * 18.0 * p
 	else:
-		position = _base_pos
+		offset = Vector2.ZERO
