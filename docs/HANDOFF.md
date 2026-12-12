@@ -104,42 +104,42 @@
 - **Zrobione:**
   - `scripts/arena.gd` — układ 896×768 (arena) + 384 (panel), `PADDLE_Y=712`.
   - `project.godot` — viewport 1280×768, `stretch/aspect="keep"`, autoload
-    `GameSettings`, scena startowa `main_menu.tscn`.
+	`GameSettings`, scena startowa `main_menu.tscn`.
   - `scenes/main.tscn` — kamera na `(640, 384)`, nowy `UI/ForgeUI` (przez
-    godot-ai: `node_create` + `node_set_property` + `scene_save`).
+	godot-ai: `node_create` + `node_set_property` + `scene_save`).
   - `scripts/game_settings.gd` (autoload) — pełny ekran (F11), głośność,
-    zapis `user://settings.cfg`.
+	zapis `user://settings.cfg`.
   - `scenes/main_menu.tscn` + `scripts/main_menu.gd` — START, pełny ekran,
-    suwak głośności, wyjście; Enter startuje.
+	suwak głośności, wyjście; Enter startuje.
   - `scripts/item_data.gd` — przebudowa na prefiksy/sufiksy: losowe wartości,
-    limity zależne od rzadkości, usuwanie, nazwa budowana z affiksów,
-    `get_power()`, `get_summary()`; 8 typów affiksów (obrona, obrażenia,
-    szerokość, XP, kryt, prędkość piłki, rozbryzg, leczenie).
+	limity zależne od rzadkości, usuwanie, nazwa budowana z affiksów,
+	`get_power()`, `get_summary()`; 8 typów affiksów (obrona, obrażenia,
+	szerokość, XP, kryt, prędkość piłki, rozbryzg, leczenie).
   - `scripts/player_stats.gd` — `equip_item()` po referencji, `sort_backpack()`,
-    punkty kuźni (`forge_points`, `add/spend_forge_points`), `get_total_power()`.
+	punkty kuźni (`forge_points`, `add/spend_forge_points`), `get_total_power()`.
   - `scripts/forge_ui.gd` — Kuźnia po fali: 4 sloty, plecak, zaznaczanie
-    przedmiotu, zakładanie/zdejmowanie, `+ PREFIKS`/`+ SUFIKS` za 1 punkt,
-    darmowe usuwanie affiksu, sortowanie, `DALEJ` startuje następną falę;
-    zmiana affiksu na **założonym** przedmiocie emituje `stats_changed`, więc
-    obrażenia/kryt/szerokość są przeliczane od razu.
+	przedmiotu, zakładanie/zdejmowanie, `+ PREFIKS`/`+ SUFIKS` za 1 punkt,
+	darmowe usuwanie affiksu, sortowanie, `DALEJ` startuje następną falę;
+	zmiana affiksu na **założonym** przedmiocie emituje `stats_changed`, więc
+	obrażenia/kryt/szerokość są przeliczane od razu.
   - `scripts/main.gd` — punkty kuźni po fali (+2, boss +5), kolejka
-    level-up → Kuźnia, wspólna pauza, ESC = menu, poprawiony warning
-    `floori(bonus_hp / 5.0)`.
+	level-up → Kuźnia, wspólna pauza, ESC = menu, poprawiony warning
+	`floori(bonus_hp / 5.0)`.
   - `scripts/style.gd` — kolor tekstu przycisków disabled (był nieczytelny).
   - `scripts/item_tile.gd` — ramka kafelka w kolorze rzadkości.
 - **Weryfikacja:**
   - `project_run(mode="main")` → menu widoczne (screenshot), 0 errorów.
   - `project_run(mode="custom", scene="res://scenes/main.tscn")` → arena 896 +
-    panel 384, HUD i fale działają, 0 errorów.
+	panel 384, HUD i fale działają, 0 errorów.
   - Ręcznie przez `game_eval`: zabicie całej fali → level-up → Kuźnia (panel
-    widoczny po prawej), dodanie 3 affiksów do rzadkiego hełmu (punkty 8→5,
-    MOC 2→25), założenie hełmu (slot + panel + paletka), `DALEJ` → fala 2
-    z 18 wrogami, `paused=false`.
+	widoczny po prawej), dodanie 3 affiksów do rzadkiego hełmu (punkty 8→5,
+	MOC 2→25), założenie hełmu (slot + panel + paletka), `DALEJ` → fala 2
+	z 18 wrogami, `paused=false`.
   - Pełny ekran: w oknie embedded edytora Godot odpowiada „Embedded window only
-    supports Windowed mode.” — nie da się go zweryfikować wizualnie; flaga
-    zapisuje się w `user://settings.cfg` i zadziała w osobnym oknie/eksporcie.
+	supports Windowed mode.” — nie da się go zweryfikować wizualnie; flaga
+	zapisuje się w `user://settings.cfg` i zadziała w osobnym oknie/eksporcie.
   - Znany, nienaprawiony warning: brak (poza `Standalone expression` z ewaluacji
-    testowych i ostrzeżeniem o UID przy pierwszym imporcie nowego skryptu).
+	testowych i ostrzeżeniem o UID przy pierwszym imporcie nowego skryptu).
 - **Decyzje i pułapki:**
   - Menu i Kuźnia są budowane w kodzie (Style), bez sprite'ów — zgodnie z zasadą.
   - Kuźnia zakrywa tylko arenę; panel po prawej zostaje widoczny i klikalny.

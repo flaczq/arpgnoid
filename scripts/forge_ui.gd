@@ -62,11 +62,12 @@ func _unhandled_input(event: InputEvent) -> void:
 # --- Budowa interfejsu (pozycje stale, arena 896x768) ---
 
 func _build() -> void:
-	_title = Style.make_label("KUZNIA", 30)
-	_title.position = Vector2(28.0, 12.0)
+	_title = Style.make_label("KUZNIA", 28)
+	_title.position = Vector2(32.0, 9.0)
+	_title.add_theme_color_override("font_color", Style.IVORY)
 	add_child(_title)
 
-	_points_label = Style.make_label("Punkty kuzni: 0", 18)
+	_points_label = Style.make_outlined_label("Punkty: 0", 18, Style.GOLD, 4, Style.INK)
 	_points_label.position = Vector2(540.0, 18.0)
 	_points_label.size = Vector2(328.0, 26.0)
 	_points_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -139,13 +140,16 @@ func _build() -> void:
 	_suffix_btn.pressed.connect(_on_add_suffix)
 
 	_continue_btn = _make_button("DALEJ", Vector2(456.0, 628.0), Vector2(416.0, 58.0), 20)
+	_continue_btn.add_theme_stylebox_override("normal", Style.button_box(Style.GOLD))
+	_continue_btn.add_theme_stylebox_override("hover", Style.button_box(Style.BTN_HOVER))
+	_continue_btn.add_theme_stylebox_override("pressed", Style.button_box(Style.ACCENT))
 	_continue_btn.pressed.connect(_on_continue)
 
 	var hint := Style.make_label("Punkt kuzni = losowy affiks. Usuniecie jest darmowe, ale affiks przepada.\nKlik na przedmiocie wybiera go do kuzni i zakladania.", 12)
 	hint.position = Vector2(456.0, 698.0)
 	hint.size = Vector2(416.0, 50.0)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	hint.modulate = Color(0.0, 0.0, 0.0, 0.65)
+	hint.modulate = Style.TEXT_DIM
 	add_child(hint)
 
 
@@ -168,9 +172,32 @@ func _make_button(text: String, pos: Vector2, btn_size: Vector2, font_size: int)
 
 
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.03, 0.06, 0.55))
-	Style.draw_box(self, Rect2(Vector2(16.0, 8.0), Vector2(Arena.WIDTH - 32.0, Arena.HEIGHT - 16.0)), Style.PANEL, 5, 16)
-	draw_line(Vector2(440.0, 54.0), Vector2(440.0, Arena.HEIGHT - 20.0), Style.INK, 3.0)
+	var w := Arena.WIDTH
+	var h := Arena.HEIGHT
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.03, 0.06, 0.58))
+	Style.draw_rays(self, Vector2(w * 0.5, h * 0.5), 640.0, Color(Style.ACCENT, 0.09), 20, 0.18)
+
+	# Glowne okno.
+	Style.draw_card(self, Rect2(10.0, 4.0, w - 20.0, h - 8.0), Style.PANEL, Style.INK, 16.0, 5.0, Vector2(8.0, 10.0))
+	# Czerwona wstega tytulu.
+	Style.draw_cut_box(self, Rect2(18.0, 6.0, 300.0, 44.0), Style.ACCENT, 12.0, 0.0)
+	# Karty kolumn.
+	Style.draw_card(self, Rect2(22.0, 58.0, 410.0, 692.0), Style.PAPER, Style.INK, 10.0, 3.0, Vector2(4.0, 5.0))
+	Style.draw_card(self, Rect2(444.0, 58.0, 430.0, 692.0), Style.PAPER, Style.INK, 10.0, 3.0, Vector2(4.0, 5.0))
+
+	# Halftone na kartach.
+	Style.draw_halftone(self, Rect2(26.0, 62.0, 150.0, 86.0), Color(Style.EDGE, 0.05), 14.0, 1.9)
+	Style.draw_halftone(self, Rect2(448.0, 62.0, 150.0, 86.0), Color(Style.EDGE, 0.05), 14.0, 1.9)
+
+	# Czerwone podkreslenia sekcji.
+	draw_rect(Rect2(28.0, 84.0, 74.0, 3.0), Style.ACCENT)
+	draw_rect(Rect2(28.0, 320.0, 96.0, 3.0), Style.ACCENT)
+	draw_rect(Rect2(28.0, 450.0, 130.0, 3.0), Style.ACCENT)
+	draw_rect(Rect2(456.0, 84.0, 74.0, 3.0), Style.ACCENT)
+
+	# Gwiazdy dekoracyjne.
+	Style.draw_star(self, Vector2(230.0, 566.0), 120.0, 52.0, 4, Color(Style.ACCENT, 0.06), Color(1, 1, 1, 0.0), 0.0, 0.0)
+	Style.draw_star(self, Vector2(26.0, h - 26.0), 12.0, 5.0, 4, Style.ACCENT, Style.INK, 2.0)
 
 
 # --- Odswiezanie ---
@@ -183,7 +210,7 @@ func _on_stats_changed() -> void:
 func _refresh() -> void:
 	if not _stats:
 		return
-	_points_label.text = "Punkty kuzni: %d    MOC: %d" % [_stats.forge_points, _stats.get_total_power()]
+	_points_label.text = "Punkty: %d    MOC: %d" % [_stats.forge_points, _stats.get_total_power()]
 
 	for slot in _slot_tiles:
 		(_slot_tiles[slot] as ItemTile).set_item(_stats.equipped.get(slot))
@@ -212,7 +239,7 @@ func _refresh_selection() -> void:
 	var state := _selection_state()
 	if state == "none":
 		_item_title.text = "Kliknij przedmiot, aby go wybrac"
-		_item_title.add_theme_color_override("font_color", Color(0.0, 0.0, 0.0, 0.55))
+		_item_title.add_theme_color_override("font_color", Style.TEXT_DIM)
 		_item_text.text = "Z plecaka lub zalozonego ekwipunku."
 		_action_btn.disabled = true
 		_action_btn.text = "ZALOZ / ZDEJMIJ"
@@ -235,7 +262,7 @@ func _refresh_selection() -> void:
 	var entries := item.get_affix_entries()
 	if entries.is_empty():
 		var empty := Style.make_label("(brak affiksow)", 14)
-		empty.modulate = Color(0.0, 0.0, 0.0, 0.5)
+		empty.modulate = Style.TEXT_DIM
 		_affix_box.add_child(empty)
 	for entry in entries:
 		_affix_box.add_child(_make_affix_row(entry))
@@ -257,6 +284,7 @@ func _make_affix_row(entry: Dictionary) -> HBoxContainer:
 	remove.custom_minimum_size = Vector2(28.0, 24.0)
 	remove.focus_mode = Control.FOCUS_NONE
 	remove.add_theme_font_size_override("font_size", 12)
+	remove.add_theme_constant_override("outline_size", 2)
 	var kind: String = String(entry["kind"])
 	var index: int = int(entry["index"])
 	remove.pressed.connect(_on_remove_affix.bind(kind, index))
@@ -312,7 +340,7 @@ func _flash_hint(text: String) -> void:
 	_hint_token += 1
 	var token := _hint_token
 	_affix_hint.text = text
-	_affix_hint.add_theme_color_override("font_color", Color("#b3261e"))
+	_affix_hint.add_theme_color_override("font_color", Style.ACCENT_TEXT)
 	await get_tree().create_timer(1.6).timeout
 	if token == _hint_token:
 		_restore_hint()

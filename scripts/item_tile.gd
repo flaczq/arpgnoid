@@ -43,15 +43,33 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func _draw() -> void:
-	var bg := Style.BTN_HOVER if _hover else Style.PANEL_DARK
-	var sb := Style.box(bg, 3, 10)
+	var rect := Rect2(Vector2.ZERO, size)
+	var rarity_col: Color = item.get_rarity_color() if item else Color(0.58, 0.52, 0.46)
+
+	if _hover:
+		Style.draw_glow(self, size * 0.5, size.x * 0.62, Style.GOLD, 2)
+
+	var fill := Style.PANEL_DARK if item else Color("#17111d")
+	if _hover:
+		fill = Color("#3a2d46") if item else Color("#241b2d")
+	Style.draw_card(self, rect.grow(-2.0), fill, Style.INK, 7.0, 3.0, Vector2(3.0, 4.0))
+
 	if item:
-		sb.border_color = item.get_rarity_color()
-	draw_style_box(sb, Rect2(Vector2.ZERO, size))
+		var inner := Rect2(Vector2(4.0, 4.0), size - Vector2(8.0, 8.0))
+		Style.draw_outline(self, Style.cut_rect_points(inner, 5.0), rarity_col, 2.0)
+		# Narożnik w kolorze rzadkości.
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(size.x - 2.0, 2.0), Vector2(size.x - 17.0, 2.0), Vector2(size.x - 2.0, 17.0),
+		]), rarity_col)
+
 	var center := size * 0.5
-	var icon_scale := minf(size.x, size.y) / 72.0
+	var icon_scale := minf(size.x, size.y) / 74.0
 	if item:
-		Style.draw_slot_icon(self, item.slot, center, icon_scale, item.get_rarity_color())
-		Style.draw_disc(self, Vector2(size.x - 11.0, size.y - 11.0), 7.0, ItemData.SET_COLORS[item.item_set], 2.0)
+		Style.draw_slot_icon(self, item.slot, center, icon_scale, rarity_col)
+		# Diament zestawu.
+		var sp := Vector2(size.x - 10.0, size.y - 10.0)
+		Style.draw_poly(self, PackedVector2Array([
+			sp + Vector2(0.0, -5.0), sp + Vector2(5.0, 0.0), sp + Vector2(0.0, 5.0), sp + Vector2(-5.0, 0.0),
+		]), ItemData.SET_COLORS[item.item_set], 1.5)
 	else:
-		Style.draw_slot_icon(self, slot_kind, center, icon_scale, Color(0.84, 0.8, 0.74), Color(0, 0, 0, 0.3))
+		Style.draw_slot_icon(self, slot_kind, center, icon_scale, Color(Style.EDGE, 0.16), Color(Style.EDGE, 0.30))

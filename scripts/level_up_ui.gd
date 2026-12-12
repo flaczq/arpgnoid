@@ -24,11 +24,6 @@ func _ready() -> void:
 	position = Vector2.ZERO
 	size = Vector2(Arena.WIDTH, Arena.HEIGHT)
 
-	var dim := ColorRect.new()
-	dim.color = Color(0.0, 0.0, 0.0, 0.45)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(dim)
-
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(center)
@@ -37,16 +32,22 @@ func _ready() -> void:
 	center.add_child(panel)
 
 	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 12)
+	vbox.add_theme_constant_override("separation", 10)
 	panel.add_child(vbox)
 
-	_title = Style.make_label("", 24)
+	_title = Style.make_label("", 28)
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_title.add_theme_color_override("font_color", Style.ACCENT_TEXT)
 	vbox.add_child(_title)
+
+	var sub := Style.make_label("WYBIERZ JEDNO ULEPSZENIE", 12)
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sub.modulate = Style.TEXT_DIM
+	vbox.add_child(sub)
 
 	for i in 3:
 		var btn := Button.new()
-		btn.custom_minimum_size = Vector2(440.0, 70.0)
+		btn.custom_minimum_size = Vector2(520.0, 82.0)
 		btn.focus_mode = Control.FOCUS_NONE
 		btn.add_theme_font_size_override("font_size", 18)
 		btn.pressed.connect(_on_choice_pressed.bind(i))
@@ -54,8 +55,17 @@ func _ready() -> void:
 		_buttons.append(btn)
 
 
+func _draw() -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.05, 0.04, 0.07, 0.55))
+	Style.draw_rays(self, Vector2(size.x * 0.5, size.y * 0.5), 560.0, Color(Style.ACCENT, 0.13), 18, 0.22)
+	Style.draw_halftone(self, Rect2(0.0, 0.0, size.x, 150.0), Color(0.0, 0.0, 0.0, 0.14), 16.0, 2.2)
+	Style.draw_halftone(self, Rect2(0.0, size.y - 150.0, size.x, 150.0), Color(0.0, 0.0, 0.0, 0.14), 16.0, 2.2)
+	Style.draw_star(self, Vector2(78.0, 344.0), 32.0, 12.0, 4, Style.GOLD, Style.INK, 4.0)
+	Style.draw_star(self, Vector2(size.x - 96.0, size.y - 120.0), 34.0, 13.0, 4, Style.GOLD, Style.INK, 4.0)
+
+
 func show_choices(new_level: int) -> void:
-	_title.text = "POZIOM %d! Wybierz ulepszenie:" % new_level
+	_title.text = "POZIOM %d!" % new_level
 	var pool := UPGRADES.duplicate()
 	pool.shuffle()
 	_current_choices.clear()

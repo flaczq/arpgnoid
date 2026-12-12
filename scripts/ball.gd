@@ -13,6 +13,9 @@ var crit_chance: float = 0.05
 var splash_radius: float = 0.0   # w pikselach
 var crit_chain: bool = false
 
+var _t: float = 0.0
+var _trail: Array[Vector2] = []
+
 
 func _ready() -> void:
 	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
@@ -24,11 +27,18 @@ func _ready() -> void:
 
 func reset_above_paddle(pos: Vector2) -> void:
 	global_position = Vector2(clampf(pos.x, 40.0, Arena.WIDTH - 40.0), pos.y)
+	_trail.clear()
 	var dir_x := randf_range(-0.6, 0.6)
 	velocity = Vector2(dir_x, -1.0).normalized() * _current_speed()
 
 
 func _physics_process(delta: float) -> void:
+	_t += delta
+	_trail.push_front(global_position)
+	if _trail.size() > 7:
+		_trail.pop_back()
+	queue_redraw()
+
 	var collision := move_and_collide(velocity * delta)
 	if collision:
 		var collider := collision.get_collider() as Node2D
@@ -86,4 +96,21 @@ func _current_speed() -> float:
 
 
 func _draw() -> void:
-	Style.draw_disc(self, Vector2.ZERO, radius, Style.BALL_COLOR, 3.0)
+	# Ognista smuga: od zlotego przy pilce do czerwonego na koncu.
+	var count := _trail.size()
+	for i in count:
+		var p: Vector2 = _trail[i] - global_position
+		var k := 1.0 - float(i) / float(maxi(count, 1))
+		var col := Style.ACCENT.lerp(Style.GOLD, k)
+		draw_circle(p, radius * (0.25 + 0.75 * k), Color(col, 0.50 * k), true, -1.0, true)
+
+	# Poswiata, czarny kontur i rozzarzony rdzen (wartosci >1 = bloom).
+	for i in 4:
+		draw_circle(Vector2.ZERO, radius * (3.0 - float(i) * 0.55), Color(Style.GOLD, 0.05 + 0.04 * float(i)), true, -1.0, true)
+	draw_circle(Vector2.ZERO, radius + 3.0, Style.INK, true, -1.0, true)
+	draw_circle(Vector2.ZERO, radius + 1.0, Color(2.2, 1.8, 0.9), true, -1.0, true)
+	Style.draw_ring(self, Vector2.ZERO, radius + 5.5, Color(Style.ACCENT, 0.75), 2.0)
+
+	# Obracajaca sie gwiazda i blysk.
+	Style.draw_star(self, Vector2.ZERO, radius * 0.95, radius * 0.36, 4, Color(1.0, 0.45, 0.15), Style.INK, 1.6, _t * 3.4)
+	Style.draw_sparkle(self, Vector2(radius * 0.95, -radius * 0.85), radius * 0.55, Color(2.0, 2.0, 2.0), _t * 2.0)

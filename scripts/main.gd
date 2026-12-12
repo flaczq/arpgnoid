@@ -23,10 +23,10 @@ var _exploding: bool = false
 var _game_over: bool = false
 var _forge_pending: bool = false
 var _last_set_counts: Dictionary = {}
-var _toast: Label
-var _toast_tween: Tween
-var _status_label: Label
+var _toast: Banner
+var _status_banner: Banner
 var _boss_bar: ProgressBar
+var _background: ArenaBackground
 
 @onready var bricks_container: Node2D = $Bricks
 @onready var ball: CharacterBody2D = $Ball
@@ -40,6 +40,8 @@ var _boss_bar: ProgressBar
 
 
 func _ready() -> void:
+	_build_background()
+	_build_environment()
 	_build_walls()
 	_build_toast()
 	_build_status_label()
@@ -66,19 +68,29 @@ func _ready() -> void:
 	_start_wave()
 
 
-func _draw() -> void:
-	# Tlo areny: jednolity kolor + lekkie pasy, czarna ramka z trzech stron
-	draw_rect(Rect2(0.0, 0.0, Arena.WIDTH, Arena.HEIGHT), Style.BG_ARENA)
-	var x := 0.0
-	var odd := false
-	while x < Arena.WIDTH:
-		if odd:
-			draw_rect(Rect2(x, 0.0, 96.0, Arena.HEIGHT), Style.BG_ARENA_STRIPE)
-		odd = not odd
-		x += 96.0
-	draw_polyline(PackedVector2Array([
-		Vector2(0.0, Arena.HEIGHT), Vector2(0.0, 0.0), Vector2(Arena.WIDTH, 0.0), Vector2(Arena.WIDTH, Arena.HEIGHT),
-	]), Style.INK, 12.0)
+func _build_background() -> void:
+	_background = ArenaBackground.new()
+	_background.name = "ArenaBackground"
+	add_child(_background)
+	move_child(_background, 0)
+
+
+func _build_environment() -> void:
+	# Bloom: jasne elementy (pilka, iskry, neony) swieca. Wymaga HDR 2D w ustawieniach projektu.
+	var env := Environment.new()
+	env.background_mode = Environment.BG_CANVAS
+	env.glow_enabled = true
+	env.glow_intensity = 0.8
+	env.glow_strength = 1.0
+	env.glow_bloom = 0.0
+	env.glow_hdr_threshold = 1.0
+	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
+	for level in [1, 2, 3, 4]:
+		env.set_glow_level(level, 1.0)
+	var world_env := WorldEnvironment.new()
+	world_env.name = "WorldEnvironment"
+	world_env.environment = env
+	add_child(world_env)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -118,43 +130,32 @@ func _add_wall(parent: Node, pos: Vector2, wall_size: Vector2) -> void:
 
 
 func _build_toast() -> void:
-	_toast = Label.new()
-	_toast.process_mode = Node.PROCESS_MODE_ALWAYS
-	_toast.visible = false
-	_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_toast.add_theme_font_size_override("font_size", 28)
-	_toast.add_theme_color_override("font_outline_color", Style.INK)
-	_toast.add_theme_constant_override("outline_size", 10)
-	_toast.position = Vector2(Arena.WIDTH * 0.5 - 320.0, 250.0)
-	_toast.size = Vector2(640.0, 100.0)
+	_toast = Banner.new()
+	_toast.position = Vector2(0.0, 232.0)
+	_toast.size = Vector2(Arena.WIDTH, 252.0)
 	$UI.add_child(_toast)
 
 
 func _build_status_label() -> void:
-	_status_label = Label.new()
-	_status_label.visible = false
-	_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_status_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_status_label.add_theme_font_size_override("font_size", 36)
-	_status_label.add_theme_color_override("font_color", Color.WHITE)
-	_status_label.add_theme_color_override("font_outline_color", Style.INK)
-	_status_label.add_theme_constant_override("outline_size", 12)
-	_status_label.position = Vector2(Arena.WIDTH * 0.5 - 340.0, 280.0)
-	_status_label.size = Vector2(680.0, 120.0)
-	$UI.add_child(_status_label)
+	_status_banner = Banner.new()
+	_status_banner.position = Vector2.ZERO
+	_status_banner.size = Vector2(Arena.WIDTH, Arena.HEIGHT)
+	$UI.add_child(_status_banner)
 
 
 func _build_boss_bar() -> void:
-	_boss_bar = Style.make_bar(Style.BOSS_COLOR, 24.0)
+	_boss_bar = Style.make_bar(Style.BOSS_COLOR, 26.0)
 	_boss_bar.theme = Style.make_theme()
-	_boss_bar.position = Vector2(148.0, 16.0)
-	_boss_bar.size = Vector2(600.0, 24.0)
+	_boss_bar.position = Vector2(168.0, 18.0)
+	_boss_bar.size = Vector2(560.0, 26.0)
 	_boss_bar.visible = false
-	var label := Style.make_label("BOSS", 14)
+	var label := Style.make_label("BOSS", 15)
 	label.set_anchors_preset(Control.PRESET_FULL_RECT)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.add_theme_color_override("font_color", Style.IVORY)
+	label.add_theme_color_override("font_outline_color", Style.INK)
+	label.add_theme_constant_override("outline_size", 5)
 	_boss_bar.add_child(label)
 	$UI.add_child(_boss_bar)
 
@@ -163,6 +164,7 @@ func _build_boss_bar() -> void:
 
 func _start_wave() -> void:
 	wave += 1
+	_background.set_wave(wave)
 	_clear_stage_objects()
 	side_panel.set_wave(wave)
 
@@ -179,7 +181,7 @@ func _start_wave() -> void:
 	else:
 		_spawn_enemies((wave % BOSS_EVERY) - 1, hp_bonus)
 
-	_show_toast("FALA %d%s" % [wave, " - BOSS!" if is_boss else ""], Color.WHITE)
+	_show_toast("FALA %d%s" % [wave, " - BOSS!" if is_boss else ""], Style.BOSS_COLOR if is_boss else Style.ACCENT)
 	get_tree().create_timer(1.0).timeout.connect(_launch_ball)
 
 
@@ -280,6 +282,7 @@ func _try_open_forge() -> void:
 		return
 	if level_up_ui.visible:
 		return  # level-up ma pierwszenstwo; po jego zamknieciu wroc tutaj
+	_toast.hide_banner()
 	audio.play_sfx("level_up")
 	forge_ui.open(stats, wave)
 	_sync_pause()
@@ -359,9 +362,9 @@ func _on_player_died() -> void:
 	_forge_pending = false
 	forge_ui.visible = false
 	level_up_ui.visible = false
+	_toast.hide_banner()
 	_sync_pause()
-	_status_label.text = "KONIEC GRY!\nNacisnij R, aby zrestartowac"
-	_status_label.visible = true
+	_status_banner.show_persistent("KONIEC GRY", "Nacisnij R, aby zrestartowac", Style.ACCENT)
 	ball.set_physics_process(false)
 	$AttackTimer.stop()
 
@@ -372,6 +375,7 @@ func _on_leveled_up(new_level: int) -> void:
 	if level_up_ui.visible:
 		_pending_level_ups.append(new_level)
 		return
+	_toast.hide_banner()
 	audio.play_sfx("level_up")
 	level_up_ui.show_choices(new_level)
 	_sync_pause()
@@ -466,13 +470,4 @@ func _fire_projectile(pos: Vector2, dir: Vector2, dmg: int) -> void:
 # --- Komunikaty ---
 
 func _show_toast(text: String, color: Color) -> void:
-	_toast.text = text
-	_toast.modulate = color
-	_toast.visible = true
-	if _toast_tween:
-		_toast_tween.kill()
-	_toast_tween = create_tween()
-	_toast_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-	_toast_tween.tween_interval(1.6)
-	_toast_tween.tween_property(_toast, "modulate:a", 0.0, 0.5)
-	_toast_tween.tween_callback(func(): _toast.visible = false)
+	_toast.popup(text, color)

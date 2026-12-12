@@ -24,9 +24,9 @@ const RARITY_NAMES := {
 
 const RARITY_COLORS := {
 	Rarity.NORMAL: Color(0.3, 0.29, 0.27),
-	Rarity.MAGIC: Color(0.35, 0.55, 1.0),
-	Rarity.RARE: Color(1.0, 0.85, 0.2),
-	Rarity.UNIQUE: Color(0.95, 0.45, 0.15),
+	Rarity.MAGIC: Color(0.18, 0.44, 0.90),
+	Rarity.RARE: Color(0.78, 0.57, 0.05),
+	Rarity.UNIQUE: Color(0.86, 0.28, 0.10),
 }
 
 const SET_NAMES := {
@@ -36,9 +36,9 @@ const SET_NAMES := {
 }
 
 const SET_COLORS := {
-	ItemSet.STAL: Color(0.6, 0.78, 1.0),
-	ItemSet.BURZA: Color(1.0, 0.9, 0.3),
-	ItemSet.RUNY: Color(0.82, 0.5, 1.0),
+	ItemSet.STAL: Color(0.25, 0.45, 0.78),
+	ItemSet.BURZA: Color(0.80, 0.58, 0.08),
+	ItemSet.RUNY: Color(0.52, 0.24, 0.80),
 }
 
 # Bonusy zestawow: liczba czesci -> opis (logika w PlayerStats/Ball/Main)
