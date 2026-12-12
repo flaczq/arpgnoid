@@ -4,7 +4,10 @@ Dokument projektowy dla kolejnych agentów. Opisuje **co** zmienić w panelu
 `SidePanel`, **dlaczego** to wciąga gracza i **jak** to zaimplementować w obecnym
 kodzie (Godot 4.7, GDScript, grafika rysowana kodem).
 
-Status: propozycja, nic nie zostało jeszcze wdrożone.
+Status: propozycja. Część fundamentów jest już wdrożona: rozdzielczość
+1280×768 (panel 384×768), `ItemData.get_power()`, system prefiksów/sufiksów
+oraz ekran Kuźni po fali (`scripts/forge_ui.gd`). Tooltip porównawczy,
+feedback zakładania, badge NOWE i pipsy zestawów pozostają do zrobienia.
 
 ## 1. Diagnoza obecnego stanu
 

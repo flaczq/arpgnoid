@@ -21,6 +21,7 @@ var remaining_bricks: int = 0
 var _pending_level_ups: Array[int] = []
 var _exploding: bool = false
 var _game_over: bool = false
+var _forge_pending: bool = false
 var _last_set_counts: Dictionary = {}
 var _toast: Label
 var _toast_tween: Tween
@@ -35,6 +36,7 @@ var _boss_bar: ProgressBar
 @onready var camera: Camera2D = $Camera2D
 @onready var side_panel: Control = $UI/SidePanel
 @onready var level_up_ui: Control = $UI/LevelUpUI
+@onready var forge_ui: Control = $UI/ForgeUI
 
 
 func _ready() -> void:
@@ -51,8 +53,10 @@ func _ready() -> void:
 	stats.stats_changed.connect(_apply_stats)
 	stats.hp_changed.connect(_on_hp_changed)
 	stats.died.connect(_on_player_died)
+	stats.forge_points_changed.connect(func(_points: int): side_panel.refresh())
 	$AttackTimer.timeout.connect(_spawn_projectile)
 	level_up_ui.upgrade_selected.connect(_on_upgrade_selected)
+	forge_ui.closed.connect(_on_forge_closed)
 
 	side_panel.setup(stats)
 	side_panel.set_score(score)
@@ -78,13 +82,17 @@ func _draw() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_R:
-		get_tree().paused = false
-		get_tree().reload_current_scene()
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_R:
+			get_tree().paused = false
+			get_tree().reload_current_scene()
+		elif event.keycode == KEY_ESCAPE:
+			get_tree().paused = false
+			get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
 
 
 func _sync_pause() -> void:
-	get_tree().paused = level_up_ui.visible
+	get_tree().paused = level_up_ui.visible or forge_ui.visible
 
 
 # --- Budowa elementow w kodzie ---
@@ -140,8 +148,8 @@ func _build_status_label() -> void:
 func _build_boss_bar() -> void:
 	_boss_bar = Style.make_bar(Style.BOSS_COLOR, 24.0)
 	_boss_bar.theme = Style.make_theme()
-	_boss_bar.position = Vector2(96.0, 16.0)
-	_boss_bar.size = Vector2(576.0, 24.0)
+	_boss_bar.position = Vector2(148.0, 16.0)
+	_boss_bar.size = Vector2(600.0, 24.0)
 	_boss_bar.visible = false
 	var label := Style.make_label("BOSS", 14)
 	label.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -206,12 +214,12 @@ func _spawn_boss(bonus_hp: int) -> void:
 	_boss_bar.visible = true
 	remaining_bricks = 1
 
-	for x_pos in [120.0, 240.0, 528.0, 648.0]:
+	for x_pos in [180.0, 330.0, 566.0, 716.0]:
 		var guard := enemy_scene.instantiate()
 		guard.position = Vector2(x_pos, 225.0)
 		guard.destroyed.connect(_on_brick_destroyed.bind(guard))
 		bricks_container.add_child(guard)
-		guard.setup(1, bonus_hp / 5)
+		guard.setup(1, floori(bonus_hp / 5.0))
 		remaining_bricks += 1
 
 
@@ -220,7 +228,7 @@ func _spawn_enemies(difficulty: int, bonus_hp: int) -> void:
 	for r in rows:
 		for c in COLS:
 			var enemy := enemy_scene.instantiate()
-			enemy.position = Vector2(84.0 + c * 120.0, 96.0 + r * 56.0)
+			enemy.position = Vector2(148.0 + c * 120.0, 96.0 + r * 56.0)
 			enemy.destroyed.connect(_on_brick_destroyed.bind(enemy))
 			bricks_container.add_child(enemy)
 			var etype := 0
@@ -256,10 +264,31 @@ func _on_brick_destroyed(brick: Node2D) -> void:
 
 	if remaining_bricks <= 0:
 		$AttackTimer.stop()
+		var forge_gain := 2 + (3 if wave % BOSS_EVERY == 0 else 0)
+		stats.add_forge_points(forge_gain)
 		stats.add_xp(50)
-		_start_wave.call_deferred()
+		_forge_pending = true
+		_try_open_forge.call_deferred()
 	elif stats.has_set_bonus(ItemData.ItemSet.RUNY, 4):
 		_runic_explosion(brick.position)
+
+
+# --- Kuznia (miedzy falami) ---
+
+func _try_open_forge() -> void:
+	if not _forge_pending or _game_over:
+		return
+	if level_up_ui.visible:
+		return  # level-up ma pierwszenstwo; po jego zamknieciu wroc tutaj
+	audio.play_sfx("level_up")
+	forge_ui.open(stats, wave)
+	_sync_pause()
+
+
+func _on_forge_closed() -> void:
+	_forge_pending = false
+	_sync_pause()
+	_start_wave()
 
 
 func _runic_explosion(origin: Vector2) -> void:
@@ -327,6 +356,10 @@ func _on_hp_changed(current_hp: int, max_hp: int) -> void:
 
 func _on_player_died() -> void:
 	_game_over = true
+	_forge_pending = false
+	forge_ui.visible = false
+	level_up_ui.visible = false
+	_sync_pause()
 	_status_label.text = "KONIEC GRY!\nNacisnij R, aby zrestartowac"
 	_status_label.visible = true
 	ball.set_physics_process(false)
@@ -366,6 +399,8 @@ func _on_upgrade_selected(upgrade_id: String) -> void:
 		var next_lvl: int = _pending_level_ups.pop_front()
 		audio.play_sfx("level_up")
 		level_up_ui.show_choices(next_lvl)
+	else:
+		_try_open_forge.call_deferred()
 	_sync_pause()
 
 

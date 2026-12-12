@@ -1,44 +1,50 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://5b30s5thoymt"]
 
-[ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
-[ext_resource type="Script" path="res://scripts/player_stats.gd" id="2_stats"]
-[ext_resource type="Script" path="res://scripts/audio_manager.gd" id="3_audio"]
-[ext_resource type="Script" path="res://scripts/camera_shake.gd" id="4_cam"]
+[ext_resource type="Script" uid="uid://1ritylrhk8g8" path="res://scripts/main.gd" id="1_main"]
+[ext_resource type="Script" uid="uid://c4g6u7v8lwvg" path="res://scripts/player_stats.gd" id="2_stats"]
+[ext_resource type="Script" uid="uid://dmrsyrq4wrvj4" path="res://scripts/audio_manager.gd" id="3_audio"]
+[ext_resource type="Script" uid="uid://bqwcxycof5gtn" path="res://scripts/camera_shake.gd" id="4_cam"]
 [ext_resource type="PackedScene" path="res://scenes/paddle.tscn" id="5_paddle"]
 [ext_resource type="PackedScene" path="res://scenes/ball.tscn" id="6_ball"]
-[ext_resource type="Script" path="res://scripts/side_panel.gd" id="7_side"]
-[ext_resource type="Script" path="res://scripts/level_up_ui.gd" id="8_lvl"]
+[ext_resource type="Script" uid="uid://766ayv313phv" path="res://scripts/side_panel.gd" id="7_side"]
+[ext_resource type="Script" uid="uid://dymi05v5qnddu" path="res://scripts/level_up_ui.gd" id="8_lvl"]
+[ext_resource type="Script" uid="uid://cbuw8q4ptnrm4" path="res://scripts/forge_ui.gd" id="9_85g3d"]
 
-[node name="Main" type="Node2D"]
+[node name="Main" type="Node2D" unique_id=1307802792]
 script = ExtResource("1_main")
 
-[node name="PlayerStats" type="Node" parent="."]
+[node name="PlayerStats" type="Node" parent="." unique_id=1279334705]
 script = ExtResource("2_stats")
 
-[node name="AudioManager" type="Node" parent="."]
+[node name="AudioManager" type="Node" parent="." unique_id=312878708]
 script = ExtResource("3_audio")
 
-[node name="AttackTimer" type="Timer" parent="."]
+[node name="AttackTimer" type="Timer" parent="." unique_id=316284442]
 wait_time = 2.5
 
-[node name="Camera2D" type="Camera2D" parent="."]
-position = Vector2(576, 324)
+[node name="Camera2D" type="Camera2D" parent="." unique_id=940478066]
+position = Vector2(640, 384)
 script = ExtResource("4_cam")
 
-[node name="Bricks" type="Node2D" parent="."]
+[node name="Bricks" type="Node2D" parent="." unique_id=1345375306]
 
-[node name="Paddle" parent="." instance=ExtResource("5_paddle")]
+[node name="Paddle" parent="." unique_id=582246315 instance=ExtResource("5_paddle")]
 
-[node name="Ball" parent="." instance=ExtResource("6_ball")]
+[node name="Ball" parent="." unique_id=661861134 instance=ExtResource("6_ball")]
 
-[node name="UI" type="CanvasLayer" parent="."]
+[node name="UI" type="CanvasLayer" parent="." unique_id=1154294229]
 
-[node name="SidePanel" type="Control" parent="UI"]
+[node name="SidePanel" type="Control" parent="UI" unique_id=752334374]
 layout_mode = 3
 anchors_preset = 0
 script = ExtResource("7_side")
 
-[node name="LevelUpUI" type="Control" parent="UI"]
+[node name="LevelUpUI" type="Control" parent="UI" unique_id=2002143558]
 layout_mode = 3
 anchors_preset = 0
 script = ExtResource("8_lvl")
+
+[node name="ForgeUI" type="Control" parent="UI" unique_id=673136243]
+layout_mode = 3
+anchors_preset = 0
+script = ExtResource("9_85g3d")

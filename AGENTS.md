@@ -6,11 +6,13 @@ pracy między agentami (zmiana → handoff).
 ## 1. Co to za projekt
 
 - **Arkanoid + RPG w 2D**, Godot **4.7.2** / GDScript, renderer Forward+, na Windows D3D12.
-- Rozdzielczość logiczna **1152×648**: arena gry po lewej (768 px), stały panel
-  ekwipunku po prawej (384 px).
+- Rozdzielczość logiczna **1280×768** (skalowana, `stretch/aspect = keep`): arena gry
+  po lewej (896 px), stały panel ekwipunku po prawej (384 px).
+- Start gry: menu (`scenes/main_menu.tscn`) z opcjami (pełny ekran, głośność) i startem.
 - Pętla gry: fale wrogów (co 5. fala boss) → zniszczony wróg daje punkty i XP →
-  level-up z wyborem ulepszenia → wypadający loot (4 sloty, 3 zestawy, affixy) →
-  zakładanie przedmiotów z plecaka.
+  level-up z wyborem ulepszenia → po wyczyszczeniu fali **Kuźnia** (zakładanie
+  ekwipunku + dodawanie/usuwanie prefiksów i sufiksów za punkty) → wypadający loot
+  (4 sloty, 3 zestawy, affixy) → zakładanie przedmiotów z plecaka.
 - **Cała grafika jest rysowana kodem** (`_draw`, `Style`), nie ma sprite'ów.
   Jedyne assety to dźwięki w `assets/audio`.
 - Stan: grywalny prototyp 2D po konwersji z wersji 3D. Szczegóły i otwarte zadania:
@@ -33,12 +35,16 @@ pracy między agentami (zmiana → handoff).
 
 | Plik | Rola |
 |---|---|
-| `scenes/main.tscn` | jedyna scena gry: `PlayerStats`, `AudioManager`, `AttackTimer`, `Camera2D`, `Bricks`, `Paddle`, `Ball`, `UI/SidePanel`, `UI/LevelUpUI` |
-| `scripts/main.gd` | pętla fal, spawn wrogów/bossa, loot, level-up, pociski wroga, toast, HUD, restart (R) |
-| `scripts/player_stats.gd` | HP/XP/level, ekwipunek i plecak, sumowanie bonusów, bonusy zestawów |
-| `scripts/item_data.gd` | `class_name ItemData`: sloty, rzadkości, zestawy, affixy, `roll_random()` |
+| `scenes/main_menu.tscn` | scena startowa: START, pełny ekran, głośność, wyjście |
+| `scenes/main.tscn` | scena gry: `PlayerStats`, `AudioManager`, `AttackTimer`, `Camera2D`, `Bricks`, `Paddle`, `Ball`, `UI/SidePanel`, `UI/LevelUpUI`, `UI/ForgeUI` |
+| `scripts/main_menu.gd` | buduje menu w kodzie (Style), zmienia scenę na `main.tscn` |
+| `scripts/game_settings.gd` | autoload `GameSettings`: tryb okna/pełny ekran (F11), głośność, zapis `user://settings.cfg` |
+| `scripts/main.gd` | pętla fal, spawn wrogów/bossa, loot, level-up, Kuźnia między falami, pociski wroga, toast, HUD, restart (R), ESC = menu |
+| `scripts/player_stats.gd` | HP/XP/level, ekwipunek i plecak, punkty kuźni, sortowanie, sumowanie bonusów, bonusy zestawów |
+| `scripts/item_data.gd` | `class_name ItemData`: sloty, rzadkości, zestawy, prefiksy/sufiksy, `roll_random()`, `get_power()` |
 | `scripts/side_panel.gd` | stały panel: HUD + sloty ekwipunku + plecak (klik = zakładanie/zdejmowanie) |
 | `scripts/level_up_ui.gd` | modal wyboru 1 z 3 ulepszeń; pauzuje grę (`get_tree().paused`) |
+| `scripts/forge_ui.gd` | modal Kuźni po fali: ekwipunek, plecak, dodawanie/usuwanie affiksów za punkty |
 | `scripts/paddle.gd` | paletka gracza (A/D), rysowanie założonego ekwipunku |
 | `scripts/ball.gd` | fizyka piłki, obrażenia/kryt/rozbryzg, odbicie od paletki |
 | `scripts/enemy.gd` | wróg (`StaticBody2D`), typy GOBLIN/ORC/SHAMAN/BOSS, rysowanie, `hit()` |
@@ -70,11 +76,14 @@ starych plików.
   `PlayerStats` (sumowanie), potem `main.gd`/`ball.gd` (użycie) i panel (prezentacja).
 - Trzymaj się istniejących wzorców: sygnały + `bind`, grupy węzłów, odroczony
   `refresh()` w panelu, `queue_free()` zamiast natychmiastowego usuwania.
-- Zmiany w scenach rób przez narzędzia godot-ai (`node_create`, `node_manage`,
-  `property_set` itd.), a nie ręczną edycję `.tscn` — chyba że to duża
-  restrukturyzacja; wtedy uzasadnij w HANDOFF.
+- Zmiany w scenach rób przez narzędzia godot-ai (`node_create`, `node_set_property`,
+  `scene_save`), a nie ręczną edycję `.tscn`. Edytor trzyma otwartą scenę w pamięci
+  i `project_run(autosave=true)` zapisuje ją z powrotem na dysk — ręczna edycja
+  `.tscn` zostanie **nadpisana**. Jeśli musisz zmienić plik ręcznie, najpierw
+  zamknij scenę w edytorze (`scene_manage(op="close")`).
 - Nie ruszaj ustawień startowych projektu (`application/run/main_scene`, autoload
-  `_mcp_game_helper`, renderer, fizyka) bez potrzeby.
+  `_mcp_game_helper`, renderer, fizyka) bez potrzeby. Wyjątek: menu startowe,
+  rozdzielczość i autoload `GameSettings` są częścią uzgodnionej funkcji.
 - **Minimalny diff**: nie refaktoryzuj „przy okazji”. Jedno zadanie = jedna zmiana =
   jeden commit.
 
@@ -120,7 +129,6 @@ celowe i opisane w HANDOFF.
 
 ## 8. Znane problemy / dług techniczny
 
-- `scripts/main.gd:214` — warning „Integer division” (`bonus_hp / 5`); kosmetyka.
 - Sterowanie tylko klawiaturą (A/D), brak myszy/padów/strzałek.
 - Jeden `AudioStreamPlayer` dla SFX — dłuższe efekty przerywają krótsze.
 - Piłka po wypadnięciu natychmiast wraca nad paletkę (bez krótkiej pauzy).

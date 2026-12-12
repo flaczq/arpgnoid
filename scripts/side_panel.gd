@@ -95,7 +95,7 @@ func _build() -> void:
 	scroll.add_child(_grid)
 	vbox.add_child(scroll)
 
-	var hint := Style.make_label("LPM na przedmiocie: zaloz / zdejmij   |   A/D: ruch   |   R: restart", 12)
+	var hint := Style.make_label("LPM: zaloz / zdejmij   |   A/D: ruch   |   R: restart   |   ESC: menu", 12)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.modulate = Color(0.0, 0.0, 0.0, 0.6)
 	vbox.add_child(hint)
@@ -183,6 +183,7 @@ func _do_refresh() -> void:
 func _build_stats_text() -> String:
 	var s := _stats
 	var lines: Array[String] = []
+	lines.append("MOC: %d  |  Punkty kuzni: %d" % [s.get_total_power(), s.forge_points])
 	lines.append("Obrona: %d  |  DMG: %d  |  Crit: %d%%" % [
 		s.get_total_defense(), s.get_total_damage(), int(s.get_crit_chance() * 100.0)])
 	lines.append("Szer.: %d%%  |  Pilka: %d%%  |  XP/kl.: %d" % [

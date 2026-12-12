@@ -5,42 +5,59 @@
 
 ## Aktualny stan (skrót)
 
-- **Etap:** grywalny prototyp 2D (Arkanoid + RPG). Sprzątanie po 3D zakończone;
-  gotowy plan rozbudowy panelu ekwipunku (`docs/INVENTORY_DESIGN.md`), czeka na
-  wybór zakresu przez użytkownika.
-- **Ostatnia zmiana:** usunięcie martwego kodu 3D/roguelike + dokument projektowy
-  panelu ekwipunku.
-- **Ostatni commit:** `8ca0ed0` — `chore: remove unused 3D and legacy UI leftovers`
-  (dokumentacja w osobnym commicie).
-- **Stan weryfikacji:** gra uruchamia się czysto po usunięciu plików — 0 errorów,
-  1 warning (`main.gd:214`, integer division).
+- **Etap:** grywalny prototyp 2D (Arkanoid + RPG) z menu startowym i Kuźnią
+  między falami. Sprzątanie po 3D zakończone.
+- **Ostatnia zmiana:** rozdzielczość 1280×768 (arena 896 + panel 384), menu główne
+  z pełnym ekranem i głośnością, Kuźnia (ekwipunek + prefiksy/sufiksy za punkty),
+  system affiksów w `ItemData`, `GameSettings` (zapis ustawień).
+- **Ostatni commit:** zobacz `git log -1` (commit sesji „menu + kuźnia”).
+- **Stan weryfikacji:** menu i gra uruchamiają się bez errorów; przetestowane:
+  start z menu, level-up → Kuźnia → następna fala, zakładanie przedmiotu,
+  dodawanie prefiksów/sufiksów, powrót do gry (szczegóły w dzienniku).
 
 ## Otwarte zadania (priorytet malejąco)
 
-1. **P1 — warning `main.gd:214`:** `guard.setup(1, bonus_hp / 5)` → działanie jest
-   poprawne (int), ale Godot ostrzega. Zamień na jawny `int()`/`floori(...)`.
-2. **P1 — faza 1 panelu ekwipunku** (`docs/INVENTORY_DESIGN.md`): `get_power()`,
-   czysta agregacja + `preview_equip/unequip`, tooltip porównawczy, feedback
-   zakładania, badge NOWE. To największy zysk za najmniejszy koszt.
-3. **P2 — sterowanie:** dodać strzałki (←/→) i/lub mysz do paletki obok A/D
+1. **P1 — playtest balansu Kuźni:** punkty startowe 3, +2 za falę (+5 za bossa),
+   koszt affiksu 1. Sprawdzić, czy nie da się „przefarmić” affiksów zbyt tanio
+   (usuwanie jest darmowe) i czy fale nie są za długie po dodaniu przerwy.
+2. **P1 — faza 1 designu panelu** (`docs/INVENTORY_DESIGN.md`): tooltip
+   porównawczy z deltami, feedback zakładania (dźwięk/błysk/toast), badge NOWE.
+   `get_power()` już istnieje, więc został refaktor `PlayerStats._aggregate()`.
+3. **P1 — pauza zamiast wyjścia:** ESC w grze natychmiast wraca do menu i traci
+   run. Docelowo ESC = menu pauzy (Wznow / Ustawienia / Wyjdz do menu).
+4. **P2 — sterowanie:** dodać strzałki (←/→) i/lub mysz do paletki obok A/D
    (`paddle.gd` używa `Input.is_physical_key_pressed`, więc nie ma InputMap).
-4. **P2 — oddech po stracie piłki:** zamiast natychmiastowego `reset_above_paddle`
+5. **P2 — oddech po stracie piłki:** zamiast natychmiastowego `reset_above_paddle`
    w `main.gd::_on_ball_fell_out` dodać krótką pauzę (np. 0.6 s) i dopiero potem
    reset + start. Uwaga na `stats.died` (game over).
-5. **P2 — audio SFX:** jeden `AudioStreamPlayer` ucina efekty. Rozważyć pulę
+6. **P2 — audio SFX:** jeden `AudioStreamPlayer` ucina efekty. Rozważyć pulę
    odtwarzaczy (np. 4–6) w `audio_manager.gd`.
-6. **P3 — balans:** utrata 3 HP za wypadnięcie przy `max_hp = 10` jest surowa;
+7. **P3 — balans:** utrata 3 HP za wypadnięcie przy `max_hp = 10` jest surowa;
    fale 1–4 mają 12/18/18/24 wrogów. Do decyzji po playteście.
-7. **P3 — testy:** dodać `res://tests/test_*.gd` i użyć `test_run` (godot-ai),
-   minimum: `PlayerStats` (XP/level, bonusy zestawów), `ItemData.roll_random`.
-8. **P3 — dalsze fazy designu panelu:** podgląd paletki + pipsy (faza 2),
-   nagroda fali 1 z 3 (faza 3), złom/złoto (faza 4).
+8. **P3 — testy:** dodać `res://tests/test_*.gd` i użyć `test_run` (godot-ai),
+   minimum: `PlayerStats` (XP/level, bonusy zestawów), `ItemData.roll_random`,
+   `ItemData` affiksy (limity, usuwanie, nazwa).
+9. **P3 — dalsze fazy designu panelu:** podgląd paletki + pipsy (faza 2),
+   nagroda fali 1 z 3 (faza 3), złom/złoto (faza 4). Szerszy plan: `docs/PLAN.md`.
 
 ## Znane problemy i pułapki
 
 - **Pauza a restart:** przy otwartym level-upie `get_tree().paused = true`, a
   `main.gd::_unhandled_input` nie dostaje wtedy inputu — R nie restartuje, dopóki
   nie wybierzesz ulepszenia. Nie „naprawiaj” tego przez zmianę process_mode całości.
+- **Kolejka modalów:** level-up i Kuźnia nie mogą być widoczne naraz. Level-up ma
+  pierwszeństwo; po jego zamknięciu `_on_upgrade_selected` woła `_try_open_forge`.
+  `_sync_pause()` ustawia pauzę na `level_up_ui.visible or forge_ui.visible`.
+- **Edytor nadpisuje ręcznie edytowane sceny:** `main.tscn` jest otwarta w edytorze;
+  `project_run(autosave=true)` zapisał jej starą wersję i skasował ręcznie dodany
+  `UI/ForgeUI` + zmianę pozycji kamery. Zmiany scen rób wyłącznie przez godot-ai
+  (`node_create` → `node_set_property` → `scene_save`) albo najpierw zamknij scenę.
+- **Kuźnia i plecak:** w `forge_ui.gd` kafle plecaka wiążą **referencję** do
+  `ItemData`, nie indeks — po sortowaniu/equipie indeksy się zmieniają. Nie wracaj
+  do `bind(i)` bez sprawdzenia wszystkich akcji.
+- **Affiksy są losowe:** `add_random_affix()` może się nie udać dopiero po
+  sprawdzeniu limitu; przy porażce `forge_ui._try_add_affix` zwraca punkt.
+  Usuwanie jest darmowe (affiks przepada) — świadoma decyzja, do balansu.
 - **Wrogowie to `StaticBody2D`,** a piłka to `CharacterBody2D` z `move_and_collide`.
   Nie zmieniaj wrogów na `Area2D` bez przeglądu `ball.gd::_physics_process`.
 - **Boss i strażnicy:** `remaining_bricks` liczy bossa + 4 strażników; pasek bossa
@@ -76,6 +93,62 @@
 
 ## Dziennik
 
+### 2026-12-12 — menu, rozdzielczość 1280×768, Kuźnia z prefiksami/sufiksami
+- **Agent / narzędzie:** DeepSeek V4.1 Flash Free (opencode) + godot-ai 4.5.3
+- **Gałąź / commit:** `master` @ commit sesji (zobacz `git log -1`).
+- **Cel sesji:** podnieść rozdzielczość, dodać okno/pełny ekran, proste menu
+  startowe oraz etap ustawiania ekwipunku po fali z ulepszaniem przedmiotów
+  przez prefiksy/sufiksy (wzór: Path of Exile 2).
+- **Zrobione:**
+  - `scripts/arena.gd` — układ 896×768 (arena) + 384 (panel), `PADDLE_Y=712`.
+  - `project.godot` — viewport 1280×768, `stretch/aspect="keep"`, autoload
+    `GameSettings`, scena startowa `main_menu.tscn`.
+  - `scenes/main.tscn` — kamera na `(640, 384)`, nowy `UI/ForgeUI` (przez
+    godot-ai: `node_create` + `node_set_property` + `scene_save`).
+  - `scripts/game_settings.gd` (autoload) — pełny ekran (F11), głośność,
+    zapis `user://settings.cfg`.
+  - `scenes/main_menu.tscn` + `scripts/main_menu.gd` — START, pełny ekran,
+    suwak głośności, wyjście; Enter startuje.
+  - `scripts/item_data.gd` — przebudowa na prefiksy/sufiksy: losowe wartości,
+    limity zależne od rzadkości, usuwanie, nazwa budowana z affiksów,
+    `get_power()`, `get_summary()`; 8 typów affiksów (obrona, obrażenia,
+    szerokość, XP, kryt, prędkość piłki, rozbryzg, leczenie).
+  - `scripts/player_stats.gd` — `equip_item()` po referencji, `sort_backpack()`,
+    punkty kuźni (`forge_points`, `add/spend_forge_points`), `get_total_power()`.
+  - `scripts/forge_ui.gd` — Kuźnia po fali: 4 sloty, plecak, zaznaczanie
+    przedmiotu, zakładanie/zdejmowanie, `+ PREFIKS`/`+ SUFIKS` za 1 punkt,
+    darmowe usuwanie affiksu, sortowanie, `DALEJ` startuje następną falę.
+  - `scripts/main.gd` — punkty kuźni po fali (+2, boss +5), kolejka
+    level-up → Kuźnia, wspólna pauza, ESC = menu, poprawiony warning
+    `floori(bonus_hp / 5.0)`.
+  - `scripts/style.gd` — kolor tekstu przycisków disabled (był nieczytelny).
+  - `scripts/item_tile.gd` — ramka kafelka w kolorze rzadkości.
+- **Weryfikacja:**
+  - `project_run(mode="main")` → menu widoczne (screenshot), 0 errorów.
+  - `project_run(mode="custom", scene="res://scenes/main.tscn")` → arena 896 +
+    panel 384, HUD i fale działają, 0 errorów.
+  - Ręcznie przez `game_eval`: zabicie całej fali → level-up → Kuźnia (panel
+    widoczny po prawej), dodanie 3 affiksów do rzadkiego hełmu (punkty 8→5,
+    MOC 2→25), założenie hełmu (slot + panel + paletka), `DALEJ` → fala 2
+    z 18 wrogami, `paused=false`.
+  - Znany, nienaprawiony warning: brak (poza `Standalone expression` z ewaluacji
+    testowych i ostrzeżeniem o UID przy pierwszym imporcie nowego skryptu).
+- **Decyzje i pułapki:**
+  - Menu i Kuźnia są budowane w kodzie (Style), bez sprite'ów — zgodnie z zasadą.
+  - Kuźnia zakrywa tylko arenę; panel po prawej zostaje widoczny i klikalny.
+  - Usuwanie affiksu jest darmowe, dodawanie kosztuje punkt — prosta pętla
+    „ryzyko vs nagroda”, do balansu po playteście.
+  - `ItemData` ma teraz affiksy jako `Array[Dictionary]`; nie zmieniaj nazw pól
+    (`bonus_defense` itd.), bo `PlayerStats`/paletka ich używają.
+  - Ręczna edycja `main.tscn` została nadpisana przez autosave edytora — patrz
+    „Znane problemy i pułapki”.
+- **Następne kroki:**
+  1. Playtest: długość fal, ekonomia punktów kuźni, czytelność panelu.
+  2. Faza 1 designu: tooltip porównawczy + feedback zakładania + badge NOWE.
+  3. Pauza na ESC (zamiast natychmiastowego wyjścia do menu).
+  4. Szerszy plan rozwoju: `docs/PLAN.md`.
+- **Przerwane w połowie:** nie.
+
 ### 2026-12-12 — sprzątanie po 3D + design panelu ekwipunku
 - **Agent / narzędzie:** DeepSeek V4.1 Flash Free (opencode) + godot-ai 4.5.3
 - **Gałąź / commit:** `master` @ `8ca0ed0` (sprzątanie); ten wpis i
@@ -84,16 +157,16 @@
   ekwipunek po prawej stronie, żeby wciągał w grę.
 - **Zrobione:**
   - usunięto: `scripts/brick.gd(.uid)`, `scenes/brick.tscn`,
-    `scripts/inventory_ui.gd(.uid)`, `scenes/inventory_ui.tscn`,
-    `scripts/map_ui.gd(.uid)`, `scenes/map_ui.tscn`, całe `assets/textures/`
-    (używane wyłącznie przez `inventory_ui.tscn`),
+	`scripts/inventory_ui.gd(.uid)`, `scenes/inventory_ui.tscn`,
+	`scripts/map_ui.gd(.uid)`, `scenes/map_ui.tscn`, całe `assets/textures/`
+	(używane wyłącznie przez `inventory_ui.tscn`),
   - `git grep` — brak referencji do usuniętych plików (zostały tylko nazwy
-    zmiennych `brick` w logice gry, bez związku z plikami),
+	zmiennych `brick` w logice gry, bez związku z plikami),
   - `docs/INVENTORY_DESIGN.md` — pełny design: tooltip porównawczy, MOC, badge
-    NOWE, podgląd paletki, pipsy zestawów, nagroda fali 1 z 3, opcjonalny
-    złom/złoto; kontrakty techniczne i 4 fazy wdrożenia,
+	NOWE, podgląd paletki, pipsy zestawów, nagroda fali 1 z 3, opcjonalny
+	złom/złoto; kontrakty techniczne i 4 fazy wdrożenia,
   - aktualizacja `AGENTS.md` (usunięty martwy kod z mapy i długu technicznego)
-    oraz tego pliku (backlog).
+	oraz tego pliku (backlog).
 - **Weryfikacja:**
   - `project_run(mode="main")` → `status: live`, `recent_errors: []`.
   - `logs_read(source="game")` → tylko wpis rejestracji helpera, 0 errorów.
@@ -102,12 +175,12 @@
   - Gra zatrzymana (`project_manage(op="stop")`), edytor `ready`.
 - **Decyzje i pułapki:**
   - Tekstury i stare UI usunięte, bo były podłączone tylko do nieużywanej sceny
-    `inventory_ui.tscn`; nic w `main.tscn` ich nie importowało.
+	`inventory_ui.tscn`; nic w `main.tscn` ich nie importowało.
   - Design panelu **nie został wdrożony** — to propozycja do akceptacji. Faza 1
-    wymaga refaktoru `PlayerStats` na czystą agregację; bez tego podgląd delt
-    rozjedzie się z rzeczywistością.
+	wymaga refaktoru `PlayerStats` na czystą agregację; bez tego podgląd delt
+	rozjedzie się z rzeczywistością.
   - Nie zwiększać liczby kafli kosztem czytelności; tooltip ma być pływający,
-    bo panel ma tylko 648 px wysokości.
+	bo panel ma tylko 648 px wysokości.
 - **Następne kroki:**
   1. Potwierdzić zakres fazy 1 (tooltip + MOC + feedback) i wdrożyć.
   2. Naprawić warning `main.gd:214` przy okazji fazy 1.

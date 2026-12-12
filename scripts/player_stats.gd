@@ -4,16 +4,19 @@ signal xp_changed(current_xp: int, xp_to_next: int, level: int)
 signal leveled_up(new_level: int)
 signal stats_changed
 signal hp_changed(current_hp: int, max_hp: int)
+signal forge_points_changed(points: int)
 signal died
 
 @export var base_xp_to_next: int = 100
 @export var base_brick_xp: int = 25
 @export var max_hp: int = 10
+@export var starting_forge_points: int = 3
 
 var hp: int = 10
 var level: int = 1
 var xp: int = 0
 var xp_to_next: int = 100
+var forge_points: int = 3
 
 var bonus_brick_xp_upgrades: int = 0
 var bonus_paddle_width_upgrades: float = 0.0
@@ -32,8 +35,10 @@ var backpack: Array[ItemData] = []
 func _ready() -> void:
 	hp = max_hp
 	xp_to_next = base_xp_to_next
+	forge_points = starting_forge_points
 	xp_changed.emit(xp, xp_to_next, level)
 	hp_changed.emit(hp, max_hp)
+	forge_points_changed.emit(forge_points)
 
 
 func take_damage(raw_damage: int) -> void:
@@ -68,13 +73,25 @@ func add_to_backpack(item: ItemData) -> void:
 func equip_from_backpack(index: int) -> void:
 	if index < 0 or index >= backpack.size():
 		return
-	var item: ItemData = backpack[index]
+	equip_item(backpack[index])
+
+
+# Zaklada konkretny przedmiot (referencja) z plecaka; stary przedmiot wraca do plecaka.
+func equip_item(item: ItemData) -> bool:
+	if item == null:
+		return false
+	if equipped.get(item.slot) == item:
+		return true
+	var index := backpack.find(item)
+	if index < 0:
+		return false
 	backpack.remove_at(index)
 	var prev: ItemData = equipped.get(item.slot)
 	if prev != null:
 		backpack.append(prev)
 	equipped[item.slot] = item
 	stats_changed.emit()
+	return true
 
 
 func unequip_slot(slot: ItemData.Slot) -> void:
@@ -84,6 +101,52 @@ func unequip_slot(slot: ItemData.Slot) -> void:
 	equipped[slot] = null
 	backpack.append(prev)
 	stats_changed.emit()
+
+
+# Sortowanie plecaka: rzadkosc malejaco, potem MOC malejaco, potem slot.
+func sort_backpack() -> void:
+	backpack.sort_custom(func(a: ItemData, b: ItemData) -> bool:
+		if a.rarity != b.rarity:
+			return a.rarity > b.rarity
+		var pa := a.get_power()
+		var pb := b.get_power()
+		if pa != pb:
+			return pa > pb
+		return a.slot < b.slot
+	)
+	stats_changed.emit()
+
+
+# --- Punkty kuzni ---
+
+func add_forge_points(amount: int) -> void:
+	if amount <= 0:
+		return
+	forge_points += amount
+	forge_points_changed.emit(forge_points)
+
+
+func spend_forge_points(amount: int = 1) -> bool:
+	if amount <= 0:
+		return true
+	if forge_points < amount:
+		return false
+	forge_points -= amount
+	forge_points_changed.emit(forge_points)
+	return true
+
+
+# Suma MOC zalozonego ekwipunku i ulepszen z level-upow (jedna liczba "sily postaci").
+func get_total_power() -> int:
+	var total := level * 2
+	for item in equipped.values():
+		if item:
+			total += item.get_power()
+	total += bonus_damage_upgrades * 8
+	total += int(round(bonus_paddle_width_upgrades * 25.0))
+	total += int(round(bonus_ball_speed_upgrades * 25.0))
+	total += int(round(bonus_brick_xp_upgrades * 0.4))
+	return total
 
 
 # --- Zestawy przedmiotow ---

@@ -122,6 +122,7 @@ static func make_theme() -> Theme:
 	t.set_stylebox("focus", "Button", StyleBoxEmpty.new())
 	for color_name in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
 		t.set_color(color_name, "Button", INK)
+	t.set_color("font_disabled_color", "Button", Color(0.42, 0.4, 0.38))
 	t.set_stylebox("panel", "PanelContainer", box(PANEL, 4, 14, 12.0))
 	t.set_stylebox("panel", "Panel", box(PANEL, 4, 14, 12.0))
 	t.set_stylebox("panel", "TooltipPanel", box(PANEL, 3, 8, 8.0))

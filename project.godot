@@ -11,18 +11,20 @@ config_version=5
 [application]
 
 config/name="arpgnoid"
-run/main_scene="res://scenes/main.tscn"
+run/main_scene="res://scenes/main_menu.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 config/icon="res://icon.svg"
 
 [autoload]
 
 _mcp_game_helper="*res://addons/godot_ai/runtime/game_helper.gd"
+GameSettings="*res://scripts/game_settings.gd"
 
 [display]
 
+window/size/viewport_width=1280
+window/size/viewport_height=768
 window/stretch/mode="canvas_items"
-window/stretch/aspect="expand"
 
 [editor_plugins]
 

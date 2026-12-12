@@ -44,7 +44,10 @@ func _gui_input(event: InputEvent) -> void:
 
 func _draw() -> void:
 	var bg := Style.BTN_HOVER if _hover else Style.PANEL_DARK
-	Style.draw_box(self, Rect2(Vector2.ZERO, size), bg, 3, 10)
+	var sb := Style.box(bg, 3, 10)
+	if item:
+		sb.border_color = item.get_rarity_color()
+	draw_style_box(sb, Rect2(Vector2.ZERO, size))
 	var center := size * 0.5
 	var icon_scale := minf(size.x, size.y) / 72.0
 	if item:
