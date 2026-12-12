@@ -10,7 +10,9 @@
 - **Ostatnia zmiana:** rozdzielczość 1280×768 (arena 896 + panel 384), menu główne
   z pełnym ekranem i głośnością, Kuźnia (ekwipunek + prefiksy/sufiksy za punkty),
   system affiksów w `ItemData`, `GameSettings` (zapis ustawień).
-- **Ostatni commit:** zobacz `git log -1` (commit sesji „menu + kuźnia”).
+- **Ostatni commit:** `cd20b1d` — `feat: menu, 1280x768, forge with prefix/suffix rerolling`
+  (poprawka przeliczania statystyk po affiksie założonego przedmiotu + ten wpis
+  są w kolejnym commicie).
 - **Stan weryfikacji:** menu i gra uruchamiają się bez errorów; przetestowane:
   start z menu, level-up → Kuźnia → następna fala, zakładanie przedmiotu,
   dodawanie prefiksów/sufiksów, powrót do gry (szczegóły w dzienniku).
@@ -95,7 +97,7 @@
 
 ### 2026-12-12 — menu, rozdzielczość 1280×768, Kuźnia z prefiksami/sufiksami
 - **Agent / narzędzie:** DeepSeek V4.1 Flash Free (opencode) + godot-ai 4.5.3
-- **Gałąź / commit:** `master` @ commit sesji (zobacz `git log -1`).
+- **Gałąź / commit:** `master` @ `cd20b1d`.
 - **Cel sesji:** podnieść rozdzielczość, dodać okno/pełny ekran, proste menu
   startowe oraz etap ustawiania ekwipunku po fali z ulepszaniem przedmiotów
   przez prefiksy/sufiksy (wzór: Path of Exile 2).
@@ -117,7 +119,9 @@
     punkty kuźni (`forge_points`, `add/spend_forge_points`), `get_total_power()`.
   - `scripts/forge_ui.gd` — Kuźnia po fali: 4 sloty, plecak, zaznaczanie
     przedmiotu, zakładanie/zdejmowanie, `+ PREFIKS`/`+ SUFIKS` za 1 punkt,
-    darmowe usuwanie affiksu, sortowanie, `DALEJ` startuje następną falę.
+    darmowe usuwanie affiksu, sortowanie, `DALEJ` startuje następną falę;
+    zmiana affiksu na **założonym** przedmiocie emituje `stats_changed`, więc
+    obrażenia/kryt/szerokość są przeliczane od razu.
   - `scripts/main.gd` — punkty kuźni po fali (+2, boss +5), kolejka
     level-up → Kuźnia, wspólna pauza, ESC = menu, poprawiony warning
     `floori(bonus_hp / 5.0)`.
@@ -131,6 +135,9 @@
     widoczny po prawej), dodanie 3 affiksów do rzadkiego hełmu (punkty 8→5,
     MOC 2→25), założenie hełmu (slot + panel + paletka), `DALEJ` → fala 2
     z 18 wrogami, `paused=false`.
+  - Pełny ekran: w oknie embedded edytora Godot odpowiada „Embedded window only
+    supports Windowed mode.” — nie da się go zweryfikować wizualnie; flaga
+    zapisuje się w `user://settings.cfg` i zadziała w osobnym oknie/eksporcie.
   - Znany, nienaprawiony warning: brak (poza `Standalone expression` z ewaluacji
     testowych i ostrzeżeniem o UID przy pierwszym imporcie nowego skryptu).
 - **Decyzje i pułapki:**

@@ -366,6 +366,7 @@ func _try_add_affix(kind: String) -> void:
 		_stats.add_forge_points(1)
 		_flash_hint("Nie udalo sie dodac affiksu.")
 		return
+	_notify_if_equipped()
 	_refresh()
 
 
@@ -373,7 +374,15 @@ func _on_remove_affix(kind: String, index: int) -> void:
 	if _selection_state() == "none":
 		return
 	if _selected.remove_affix(kind, index):
+		_notify_if_equipped()
 		_refresh()
+
+
+# Zmiana affiksu na zalozonym przedmiocie musi przeliczyc statystyki gry
+# (ball.damage, szerokosc paletki, kryt) i odswiezyc panel.
+func _notify_if_equipped() -> void:
+	if _selection_state() == "equipped":
+		_stats.stats_changed.emit()
 
 
 func _on_sort() -> void:
