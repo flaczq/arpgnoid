@@ -154,7 +154,7 @@ func _draw_patterns() -> void:
 	Style.draw_halftone(self, Rect2(0.0, H - 300.0, 360.0, 254.0), Color(Style.ACCENT, 0.10), 16.0, 2.0)
 
 	# Wielki, ledwo widoczny numer fali.
-	var font := ThemeDB.fallback_font
+	var font := Style.font()
 	var fs := 260
 	var big := "%02d" % _wave
 	var tw := font.get_string_size(big, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x

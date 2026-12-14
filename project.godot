@@ -30,6 +30,10 @@ window/stretch/mode="canvas_items"
 
 enabled=PackedStringArray("res://addons/godot_ai/plugin.cfg")
 
+[gui]
+
+theme/custom_font="res://assets/fonts/Bangers-Regular.ttf"
+
 [physics]
 
 3d/physics_engine="Jolt Physics"

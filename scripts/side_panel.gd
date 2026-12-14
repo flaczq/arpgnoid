@@ -60,18 +60,18 @@ func _build() -> void:
 
 	var top_row := HBoxContainer.new()
 	top_row.add_theme_constant_override("separation", 8)
-	_wave_label = Style.make_outlined_label("FALA 1", 21, Style.IVORY, 4, Style.ACCENT_DARK)
+	_wave_label = Style.make_outlined_label("FALA 1", 27, Style.IVORY, 4, Style.ACCENT_DARK)
 	_wave_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_score_label = Style.make_outlined_label("PUNKTY 0", 15, Style.GOLD, 3, Style.INK)
+	_score_label = Style.make_outlined_label("PUNKTY 0", 20, Style.GOLD, 3, Style.INK)
 	top_row.add_child(_wave_label)
 	top_row.add_child(_score_label)
 	hud_box.add_child(top_row)
 
-	_hp_bar = Style.make_bar(Style.HP_COLOR, 24.0)
+	_hp_bar = Style.make_bar(Style.HP_COLOR, 28.0)
 	_hp_text = _bar_label(_hp_bar)
 	hud_box.add_child(_hp_bar)
 
-	_xp_bar = Style.make_bar(Style.XP_COLOR, 20.0)
+	_xp_bar = Style.make_bar(Style.XP_COLOR, 24.0)
 	_xp_text = _bar_label(_xp_bar)
 	hud_box.add_child(_xp_bar)
 
@@ -93,7 +93,8 @@ func _build() -> void:
 	_stats_text.fit_content = true
 	_stats_text.scroll_active = false
 	_stats_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_stats_text.add_theme_font_size_override("normal_font_size", 13)
+	_stats_text.add_theme_font_size_override("normal_font_size", 18)
+	_stats_text.add_theme_font_size_override("bold_font_size", 22)
 	vbox.add_child(_stats_text)
 
 	# Plecak
@@ -108,7 +109,7 @@ func _build() -> void:
 	scroll.add_child(_grid)
 	vbox.add_child(scroll)
 
-	var hint := Style.make_label("LPM: zaloz / zdejmij   |   A/D: ruch\nR: restart   |   ESC: menu", 11)
+	var hint := Style.make_label("LPM: zaloz / zdejmij   |   A/D: ruch\nR: restart   |   ESC: menu", 15)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.modulate = Style.TEXT_DIM
 	vbox.add_child(hint)
@@ -129,9 +130,9 @@ func _add_section(parent: Control, title: String) -> Label:
 	row.add_theme_constant_override("separation", 8)
 	var tick := ColorRect.new()
 	tick.color = Style.ACCENT
-	tick.custom_minimum_size = Vector2(6.0, 20.0)
+	tick.custom_minimum_size = Vector2(6.0, 24.0)
 	row.add_child(tick)
-	var label := Style.make_label(title, 15)
+	var label := Style.make_label(title, 20)
 	row.add_child(label)
 	parent.add_child(row)
 	var line := ColorRect.new()
@@ -142,7 +143,7 @@ func _add_section(parent: Control, title: String) -> Label:
 
 
 func _bar_label(bar: ProgressBar) -> Label:
-	var label := Style.make_label("", 13)
+	var label := Style.make_label("", 18)
 	label.set_anchors_preset(Control.PRESET_FULL_RECT)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER

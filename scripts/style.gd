@@ -37,7 +37,19 @@ const ACCENT_TEXT := Color("#ff5468")  # czerwien czytelna na ciemnym tle
 const BG_ARENA := PAPER
 const BG_ARENA_STRIPE := Color("#1a1423")
 
+const FONT_PATH := "res://assets/fonts/Bangers-Regular.ttf"
+
 static var _theme: Theme
+static var _font: Font
+
+
+## Czcionka calej gry (komiksowa Bangers). Gdyby plik nie zaladowal sie, wraca do czcionki domyslnej.
+static func font() -> Font:
+	if _font == null:
+		_font = load(FONT_PATH) as Font
+		if _font == null:
+			_font = ThemeDB.fallback_font
+	return _font
 
 
 # --- Podstawowe pudelka (Theme) ---
@@ -222,7 +234,7 @@ static func draw_ribbon(ci: CanvasItem, rect: Rect2, fill: Color, ink: Color = I
 # --- Tekst rysowany kodem ---
 
 static func draw_text(ci: CanvasItem, pos: Vector2, text: String, size: int, color: Color, outline: int = 0, outline_color: Color = INK, align_right: bool = false) -> void:
-	var font := ThemeDB.fallback_font
+	var font := Style.font()
 	var p := pos
 	if align_right:
 		var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
@@ -233,7 +245,7 @@ static func draw_text(ci: CanvasItem, pos: Vector2, text: String, size: int, col
 
 
 static func draw_text_center(ci: CanvasItem, center: Vector2, text: String, size: int, color: Color, outline: int = 0, outline_color: Color = INK) -> void:
-	var font := ThemeDB.fallback_font
+	var font := Style.font()
 	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	var p := Vector2(center.x - w * 0.5, center.y + size * 0.36)
 	if outline > 0:
@@ -331,7 +343,8 @@ static func make_theme() -> Theme:
 	if _theme:
 		return _theme
 	var t := Theme.new()
-	t.default_font_size = 16
+	t.default_font = font()
+	t.default_font_size = 20
 	t.set_color("font_color", "Label", IVORY)
 
 	t.set_stylebox("normal", "Button", _button_box(BTN))
@@ -362,10 +375,10 @@ static func make_theme() -> Theme:
 	tooltip.shadow_offset = Vector2(4, 4)
 	t.set_stylebox("panel", "TooltipPanel", tooltip)
 	t.set_color("font_color", "TooltipLabel", IVORY)
-	t.set_font_size("font_size", "TooltipLabel", 14)
+	t.set_font_size("font_size", "TooltipLabel", 18)
 
 	t.set_color("default_color", "RichTextLabel", IVORY)
-	t.set_font_size("normal_font_size", "RichTextLabel", 14)
+	t.set_font_size("normal_font_size", "RichTextLabel", 18)
 
 	# Suwak glosnosci i paski przewijania w tym samym stylu.
 	var slider := box(PANEL_DARK, 2, 5, 6.0)

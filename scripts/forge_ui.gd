@@ -67,13 +67,13 @@ func _build() -> void:
 	_title.add_theme_color_override("font_color", Style.IVORY)
 	add_child(_title)
 
-	_points_label = Style.make_outlined_label("Punkty: 0", 18, Style.GOLD, 4, Style.INK)
+	_points_label = Style.make_outlined_label("Punkty: 0", 23, Style.GOLD, 4, Style.INK)
 	_points_label.position = Vector2(540.0, 18.0)
 	_points_label.size = Vector2(328.0, 26.0)
 	_points_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	add_child(_points_label)
 
-	_add_label("POSTAC", Vector2(28.0, 60.0), 18)
+	_add_label("POSTAC", Vector2(28.0, 60.0), 22)
 	for i in SLOT_ORDER.size():
 		var slot: int = SLOT_ORDER[i]
 		var tile := ItemTile.new()
@@ -92,8 +92,8 @@ func _build() -> void:
 	_stats_text.size = Vector2(408.0, 112.0)
 	add_child(_stats_text)
 
-	_add_label("PRZEDMIOT", Vector2(28.0, 296.0), 18)
-	_item_title = Style.make_label("Kliknij przedmiot, aby go wybrac", 18)
+	_add_label("PRZEDMIOT", Vector2(28.0, 296.0), 22)
+	_item_title = Style.make_label("Kliknij przedmiot, aby go wybrac", 22)
 	_item_title.position = Vector2(28.0, 324.0)
 	_item_title.size = Vector2(408.0, 26.0)
 	add_child(_item_title)
@@ -106,7 +106,7 @@ func _build() -> void:
 	_item_text.size = Vector2(408.0, 70.0)
 	add_child(_item_text)
 
-	_affix_hint = _add_label("AFFIKSY (x = usun)", Vector2(28.0, 430.0), 14)
+	_affix_hint = _add_label("AFFIKSY (x = usun)", Vector2(28.0, 428.0), 19)
 	_affix_box = VBoxContainer.new()
 	_affix_box.position = Vector2(28.0, 454.0)
 	_affix_box.size = Vector2(408.0, 292.0)
@@ -114,8 +114,8 @@ func _build() -> void:
 	add_child(_affix_box)
 
 	# --- Prawa kolumna: plecak i akcje ---
-	_bag_title = _add_label("PLECAK (0)", Vector2(456.0, 60.0), 18)
-	_sort_btn = _make_button("SORTUJ", Vector2(760.0, 56.0), Vector2(112.0, 30.0), 14)
+	_bag_title = _add_label("PLECAK (0)", Vector2(456.0, 60.0), 22)
+	_sort_btn = _make_button("SORTUJ", Vector2(760.0, 56.0), Vector2(112.0, 30.0), 19)
 	_sort_btn.pressed.connect(_on_sort)
 
 	var scroll := ScrollContainer.new()
@@ -130,10 +130,10 @@ func _build() -> void:
 	_bag_grid.add_theme_constant_override("v_separation", 8)
 	scroll.add_child(_bag_grid)
 
-	_action_btn = _make_button("ZALOZ / ZDEJMIJ", Vector2(456.0, 500.0), Vector2(416.0, 42.0), 16)
+	_action_btn = _make_button("ZALOZ / ZDEJMIJ", Vector2(456.0, 500.0), Vector2(416.0, 42.0), 23)
 	_action_btn.pressed.connect(_on_action)
 
-	_prefix_btn = _make_button("+ PREFIKS (1 pkt)", Vector2(456.0, 552.0), Vector2(202.0, 42.0), 15)
+	_prefix_btn = _make_button("+ PREFIKS (1 pkt)", Vector2(456.0, 552.0), Vector2(202.0, 42.0), 22)
 	_prefix_btn.pressed.connect(_on_add_prefix)
 
 	_suffix_btn = _make_button("+ SUFIKS (1 pkt)", Vector2(670.0, 552.0), Vector2(202.0, 42.0), 15)
